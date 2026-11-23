@@ -207,10 +207,11 @@ int main(int argc, char** argv, char** const envp) {
   // Skip any tests that the host doesn't support features for
   SupportsAVX = HostFeatures.SupportsAVX();
 
-  bool TestUnsupported = (!SupportsAVX && Loader.RequiresAVX()) || (!HostFeatures.SupportsRAND && Loader.RequiresRAND()) ||
+  bool TestUnsupported = (!SupportsAVX && Loader.RequiresAVX()) || (!HostFeatures.SupportsRDRAND && Loader.RequiresRAND()) ||
                          (!HostFeatures.SupportsSHA && Loader.RequiresSHA()) || (!HostFeatures.SupportsCLZERO && Loader.RequiresCLZERO()) ||
                          (!HostFeatures.SupportsAES256 && Loader.RequiresAES256()) || (!HostFeatures.SupportsAFP && Loader.RequiresAFP());
   TestUnsupported |= !HostFeatures.SupportsBF16 && Loader.RequiresAVXNEConvert();
+  TestUnsupported |= !HostFeatures.SupportsRDSEED && Loader.RequiresRAND();
 
   bool IsHostRunner = false;
 #if !defined(VIXL_SIMULATOR) && defined(ARCHITECTURE_x86_64)

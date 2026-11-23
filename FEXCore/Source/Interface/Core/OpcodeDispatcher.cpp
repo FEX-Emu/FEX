@@ -5234,7 +5234,8 @@ void OpDispatchBuilder::CRC32(OpcodeArgs) {
 }
 
 void OpDispatchBuilder::RDRANDOp(OpcodeArgs, bool Reseed) {
-  if (!CTX->HostFeatures.SupportsRAND && !CTX->SoftwareRNGEnabled()) {
+  const bool HostSupportsOp = Reseed ? CTX->HostFeatures.SupportsRDSEED : CTX->HostFeatures.SupportsRDRAND;
+  if (!HostSupportsOp && !CTX->SoftwareRNGEnabled()) {
     UnimplementedOp(Op);
     return;
   }

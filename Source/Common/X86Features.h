@@ -29,7 +29,8 @@ public:
   bool Feat_clwb {};
   bool Feat_aes {};
   bool Feat_crc {};
-  bool Feat_rand {};
+  bool Feat_rdrand {};
+  bool Feat_rdseed {};
   bool Feat_sha {};
   bool Feat_pclmulqdq {};
   bool Feat_vaes {};
@@ -61,7 +62,7 @@ private:
 
       Feat_aes = data_1.ecx & (1U << 25);
       Feat_crc = data_1.ecx & (1U << 20);
-      Feat_rand = data_1.ecx & (1U << 30);
+      Feat_rdrand = data_1.ecx & (1U << 30);
       Feat_pclmulqdq = data_1.ecx & (1U << 1);
       Feat_avx = data_1.ecx & (1U << 28);
       Feat_ssse3 = data_1.ecx & (1U << 9);
@@ -78,7 +79,7 @@ private:
       Feat_avx = Feat_avx && (data_7.ebx & (1U << 5));
       Feat_bmi2 = data_7.ebx & (1U << 8);
       Feat_clwb = data_7.ebx & (1U << 24);
-      Feat_rand = Feat_rand && (data_7.ebx & (1U << 18));
+      Feat_rdseed = data_7.ebx & (1U << 18);
       Feat_adx = data_7.ebx & (1U << 19);
       Feat_clflopt = data_7.ebx & (1U << 23);
       Feat_sha = data_7.ebx & (1U << 29);
