@@ -2597,6 +2597,11 @@ TEST_CASE_METHOD(TestDisassembler, "Emitter: SVE: SVE2 complex integer multiply-
   TEST_SINGLE(sqrdcmlah(SubRegSize::i64Bit, ZReg::z30, ZReg::z29, ZReg::z28, Rotation::ROTATE_270), "sqrdcmlah z30.d, z29.d, z28.d, #270");
 }
 
+TEST_CASE_METHOD(TestDisassembler, "Emitter: SVE: BFloat16 floating-point dot product") {
+  TEST_SINGLE(bfdot(ZReg::z15, ZReg::z7, ZReg::z21), "bfdot z15.s, z7.h, z21.h");
+  TEST_SINGLE(bfdot(ZReg::z30, ZReg::z29, ZReg::z28), "bfdot z30.s, z29.h, z28.h");
+}
+
 TEST_CASE_METHOD(TestDisassembler, "Emitter: SVE: SVE2 integer multiply-add long") {
   TEST_SINGLE(smlalb(SubRegSize::i16Bit, ZReg::z30, ZReg::z29, ZReg::z28), "smlalb z30.h, z29.b, z28.b");
   TEST_SINGLE(smlalb(SubRegSize::i32Bit, ZReg::z30, ZReg::z29, ZReg::z28), "smlalb z30.s, z29.h, z28.h");
@@ -3416,7 +3421,10 @@ TEST_CASE_METHOD(TestDisassembler, "Emitter: SVE: SVE2 crypto constructive binar
   TEST_SINGLE(rax1(ZReg::z29, ZReg::z30, ZReg::z31), "rax1 z29.d, z30.d, z31.d");
 }
 TEST_CASE_METHOD(TestDisassembler, "Emitter: SVE: SVE BFloat16 floating-point dot product (indexed)") {
-  // TODO: Implement in emitter.
+  TEST_SINGLE(bfdot(ZReg::z30, ZReg::z29, ZReg::z7, 0), "bfdot z30.s, z29.h, z7.h[0]");
+  TEST_SINGLE(bfdot(ZReg::z30, ZReg::z29, ZReg::z7, 1), "bfdot z30.s, z29.h, z7.h[1]");
+  TEST_SINGLE(bfdot(ZReg::z30, ZReg::z29, ZReg::z7, 2), "bfdot z30.s, z29.h, z7.h[2]");
+  TEST_SINGLE(bfdot(ZReg::z30, ZReg::z29, ZReg::z7, 3), "bfdot z30.s, z29.h, z7.h[3]");
 }
 TEST_CASE_METHOD(TestDisassembler, "Emitter: SVE: SVE floating-point multiply-add long (indexed)") {
   TEST_SINGLE(fmlalb(SubRegSize::i32Bit, ZReg::z30, ZReg::z29, ZReg::z7, 0), "fmlalb z30.s, z29.h, z7.h[0]");

@@ -2167,7 +2167,10 @@ public:
 
   // SVE Floating Point Widening Multiply-Add - Indexed
   // SVE BFloat16 floating-point dot product (indexed)
-  // XXX:
+  void bfdot(ZRegister zda, ZRegister zn, ZRegister zm, uint32_t index) {
+    SVEFPBFloatDotProductIndexed(1, 0b00, index, zda, zn, zm);
+  }
+  /// XXX: FDOT (once supported by vixl)
 
   // SVE floating-point multiply-add long (indexed)
   void fmlalb(SubRegSize dstsize, ZRegister zda, ZRegister zn, ZRegister zm, uint32_t index) {
@@ -2197,7 +2200,10 @@ public:
 
   // SVE Floating Point Widening Multiply-Add
   // SVE BFloat16 floating-point dot product
-  // XXX:
+  void bfdot(ZRegister zda, ZRegister zn, ZRegister zm) {
+    SVEFPBFloatDotProduct(1, 0, zda, zn, zm);
+  }
+  /// XXX: FDOT (once supported by vixl)
 
   // SVE floating-point multiply-add long
   void fmlalb(SubRegSize dstsize, ZRegister zda, ZRegister zn, ZRegister zm) {
@@ -4900,6 +4906,20 @@ private:
     dc32(Instr);
   }
 
+  void SVEFPBFloatDotProductIndexed(uint32_t op, uint32_t opc2, uint32_t index, ZRegister zda, ZRegister zn, ZRegister zm) {
+    LOGMAN_THROW_A_FMT(index <= 3, "Index ({}) must be within [0, 3]", index);
+    LOGMAN_THROW_A_FMT(zm <= ZReg::z7, "zm (z{}) must be within [z0, z7]", zm.Idx());
+
+    uint32_t Inst = 0b0110'0100'0010'0000'0100'0000'0000'0000;
+    Inst |= op << 22;
+    Inst |= index << 19;
+    Inst |= zm.Idx() << 16;
+    Inst |= opc2 << 10;
+    Inst |= zn.Idx() << 5;
+    Inst |= zda.Idx();
+    dc32(Inst);
+  }
+
   void SVEFPMultiplyAddLongIndexed(uint32_t o2, uint32_t op, uint32_t T, SubRegSize dstsize, ZRegister zda, ZRegister zn, ZRegister zm,
                                    uint32_t index) {
     LOGMAN_THROW_A_FMT(dstsize == SubRegSize::i32Bit, "Destination size must be 32-bit.");
@@ -4913,6 +4933,16 @@ private:
     Inst |= op << 13;
     Inst |= (index & 0b001) << 11;
     Inst |= T << 10;
+    Inst |= zn.Idx() << 5;
+    Inst |= zda.Idx();
+    dc32(Inst);
+  }
+
+  void SVEFPBFloatDotProduct(uint32_t op, uint32_t o2, ZRegister zda, ZRegister zn, ZRegister zm) {
+    uint32_t Inst = 0b0110'0100'0010'0000'1000'0000'0000'0000;
+    Inst |= op << 22;
+    Inst |= zm.Idx() << 16;
+    Inst |= o2 << 10;
     Inst |= zn.Idx() << 5;
     Inst |= zda.Idx();
     dc32(Inst);
