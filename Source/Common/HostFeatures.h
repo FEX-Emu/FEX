@@ -77,12 +77,13 @@ public:
     SPECRES,
     SPECRES2,
     BF16,
-    SME_F64F64,
+    EBF16,
     I8MM,
     XS,
     LS64,
     LS64_V,
     LS64_ACCDATA,
+    LS64WB,
     // MMFR0
     ECV,
     // MMFR2
@@ -122,8 +123,11 @@ public:
     SYSREG128,
     SYSINSTR128,
     PRFMSLC,
+    PCDPHINT,
     RPRFM,
     CSSC,
+    CMPBR,
+    LUT,
     // Max indicator
     MAX,
   };
@@ -261,7 +265,7 @@ public:
     FIELD_FETCHER(SPECRES2, SPECRES, 0b0010);
 
     FIELD_FETCHER(BF16, BF16, 0b0001);
-    FIELD_FETCHER(SME_F64F64, BF16, 0b0010);
+    FIELD_FETCHER(EBF16, BF16, 0b0010);
 
     FIELD_FETCHER(DGH, DGH, 0b0001);
 
@@ -272,6 +276,7 @@ public:
     FIELD_FETCHER(LS64, LS64, 0b0001);
     FIELD_FETCHER(LS64_V, LS64, 0b0010);
     FIELD_FETCHER(LS64_ACCDATA, LS64, 0b0011);
+    FIELD_FETCHER(LS64WB, LS64, 0b0100);
 
   private:
     enum Field {
@@ -318,9 +323,14 @@ public:
 
     FIELD_FETCHER(PRFMSLC, PRFMSLC, 0b0001);
 
+    FIELD_FETCHER(PCDPHINT, PCDPHINT, 0b0001);
+
     FIELD_FETCHER(RPRFM, RPRFM, 0b0001);
 
+    FIELD_FETCHER(LUT, LUT, 0b0001);
+
     FIELD_FETCHER(CSSC, CSSC, 0b0001);
+    FIELD_FETCHER(CMPBR, CSSC, 0b0010);
 
   private:
     enum Field {
@@ -335,10 +345,10 @@ public:
       SYSREG_128 = 8 * 4,
       SYSINSTR_128 = 9 * 4,
       PRFMSLC = 10 * 4,
-      RES0 = 11 * 4,
+      PCDPHINT = 11 * 4,
       RPRFM = 12 * 4,
       CSSC = 13 * 4,
-      RES1 = 14 * 4,
+      LUT = 14 * 4,
       ATS1A = 15 * 4,
     };
   };
