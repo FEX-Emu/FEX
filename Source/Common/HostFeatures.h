@@ -39,7 +39,6 @@ public:
     CRC32,
     LSE,
     LSE128,
-    TME,
     RDM,
     SHA3,
     SM3,
@@ -225,8 +224,6 @@ public:
     FIELD_FETCHER(LSE, Atomic, 0b0010);
     FIELD_FETCHER(LSE128, Atomic, 0b0011);
 
-    FIELD_FETCHER(TME, TME, 0b0001);
-
     FIELD_FETCHER(RDM, RDM, 0b0001);
 
     FIELD_FETCHER(SHA3, SHA3, 0b0001);
@@ -255,7 +252,7 @@ public:
       SHA2 = 3 * 4,
       CRC32 = 4 * 4,
       Atomic = 5 * 4,
-      TME = 6 * 4,
+      RES1 = 6 * 4,
       RDM = 7 * 4,
       SHA3 = 8 * 4,
       SM3 = 9 * 4,
