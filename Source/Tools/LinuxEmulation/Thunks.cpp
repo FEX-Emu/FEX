@@ -214,7 +214,7 @@ void ThunkHandler_impl::LoadLib(std::string_view Name) {
   while (SOName.ends_with('/')) {
     SOName.pop_back();
   }
-  SOName = fmt::format("{}{}/{}-host.so", SOName, (Is64BitMode() ? "" : "_32"), Name);
+  SOName = fextl::fmt::format("{}{}/{}-host.so", SOName, (Is64BitMode() ? "" : "_32"), Name);
 
   LogMan::Msg::DFmt("LoadLib: {} -> {}", Name, SOName);
 

@@ -155,13 +155,13 @@ FEXCore::ExecutableFileSectionInfo ImageTracker::HandleImageMap(std::string_view
     if (MainImage) {
       LARGE_INTEGER Time;
       NtQuerySystemTime(&Time);
-      const auto CodeMapDir = fmt::format("{}codemap\\new\\", FEX::Config::GetCacheDirectory());
+      const auto CodeMapDir = fextl::fmt::format("{}codemap\\new\\", FEX::Config::GetCacheDirectory());
       std::error_code ec;
       if (!std::filesystem::exists(CodeMapDir, ec)) {
         std::filesystem::create_directories(CodeMapDir, ec);
       }
       if (!ec) {
-        ActiveCodeMapPath = fmt::format("{}{}.{}.bin", CodeMapDir, ID, Time.QuadPart);
+        ActiveCodeMapPath = fextl::fmt::format("{}{}.{}.bin", CodeMapDir, ID, Time.QuadPart);
 
         auto Writer = fextl::make_unique<FEXCore::CodeMapWriter>(*this, false);
 #ifdef _M_ARM64EC
@@ -238,7 +238,7 @@ void ImageTracker::LoadAOTImages(MappedImageInfo& ImageInfo) {
 
   auto ID = FEXCore::CodeMap::GetBaseFilename(ImageInfo.Info, false);
   const uint64_t CodeCacheConfigId = 0; // TODO
-  const auto AnsiPath = fmt::format("\\??\\{}cache\\{}-{:016x}", FEX::Config::GetCacheDirectory(), ID, CodeCacheConfigId);
+  const auto AnsiPath = fextl::fmt::format("\\??\\{}cache\\{}-{:016x}", FEX::Config::GetCacheDirectory(), ID, CodeCacheConfigId);
 
   IO_STATUS_BLOCK IOSB;
   ScopedUnicodeString CurrentFileName(AnsiPath.c_str());
