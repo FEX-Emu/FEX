@@ -229,3 +229,6 @@ socket_ip_udp_loopback_test
 # Does some tricky signal masking and signal timer setup to try and ensure `sigtimedwait` still sends a timedwait signal when signals are blocked
 # With a new enough kernel it seems `sigtimedwait` now immediately return in this situation.
 timers_test
+
+# Fails on newer kernels
+mremap_test
