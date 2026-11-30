@@ -44,26 +44,44 @@ class CPUFeaturesFromRegistry final : public FEX::CPUFeatures {
 public:
   explicit CPUFeaturesFromRegistry(HKEY Key) {
     ISAR0.SetReg(ReadRegU64(Key, "CP 4030"));
+    ISAR1.SetReg(ReadRegU64(Key, "CP 4031"));
+    ISAR2.SetReg(ReadRegU64(Key, "CP 4032"));
+    ISAR3.SetReg(ReadRegU64(Key, "CP 4033"));
+
+    MMFR0.SetReg(ReadRegU64(Key, "CP 4038"));
+    MMFR1.SetReg(ReadRegU64(Key, "CP 4039"));
+    MMFR2.SetReg(ReadRegU64(Key, "CP 403A"));
+    MMFR3.SetReg(ReadRegU64(Key, "CP 403B"));
+
     PFR0.SetReg(ReadRegU64(Key, "CP 4020"));
     PFR1.SetReg(ReadRegU64(Key, "CP 4021"));
-    ISAR1.SetReg(ReadRegU64(Key, "CP 4031"));
-    MMFR0.SetReg(ReadRegU64(Key, "CP 4038"));
-    MMFR2.SetReg(ReadRegU64(Key, "CP 403A"));
+    PFR2.SetReg(ReadRegU64(Key, "CP 4022"));
+
     ZFR0.SetReg(ReadRegU64(Key, "CP 4024"));
-    MMFR1.SetReg(ReadRegU64(Key, "CP 4039"));
-    ISAR2.SetReg(ReadRegU64(Key, "CP 4032"));
+    SMFR0.SetReg(ReadRegU64(Key, "CP 4025"));
     DCZID.SetReg(Get_DCZID_EL0());
     FillFeatureFlags();
   }
 };
 
-FEXCore::HostFeatures CPUFeatures::FetchHostFeatures(bool IsWine, FEXCore::HostFeatures::HostTypeEnum HostType, uint32_t ProcessPID) {
+FEX::CPUFeatures FetchCPUFeatures() {
   HKEY Key = OpenProcessorKey(0);
   if (!Key) {
     ERROR_AND_DIE_FMT("Couldn't detect CPU features");
   }
 
   CPUFeaturesFromRegistry Features(Key);
+  RegCloseKey(Key);
+  return Features;
+}
+
+FEXCore::HostFeatures CPUFeatures::FetchHostFeatures(bool IsWine, FEXCore::HostFeatures::HostTypeEnum HostType, uint32_t ProcessPID) {
+  FEX::CPUFeatures Features = FetchCPUFeatures();
+
+  HKEY Key = OpenProcessorKey(0);
+  if (!Key) {
+    ERROR_AND_DIE_FMT("Couldn't detect CPU features");
+  }
 
   uint64_t CTR = ReadRegU64(Key, "CP 5801");
   uint64_t MIDR = ReadRegU64(Key, "CP 4000");

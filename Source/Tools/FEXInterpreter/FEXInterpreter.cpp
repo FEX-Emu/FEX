@@ -551,6 +551,7 @@ int main(int argc, char** argv, char** const envp) {
   {
     auto HostFeatures = FEX::FetchHostFeatures(Loader.Is64BitMode());
     CTX = FEXCore::Context::Context::CreateNewContext(HostFeatures);
+    CTX->SetCPUIDHostFeatures(FEX::FetchCPUFeatures().GetCPUIDFeatureRegisters());
     SupportsAVX = HostFeatures.SupportsAVX();
     SupportsSVE256 = HostFeatures.SupportsSVE256();
   }

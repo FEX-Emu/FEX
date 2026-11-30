@@ -40,6 +40,10 @@ void FEXCore::Context::ContextImpl::SetThunkHandler(FEXCore::ThunkHandler* Handl
   ThunkHandler = Handler;
 }
 
+void FEXCore::Context::ContextImpl::SetCPUIDHostFeatures(const FEXCore::CPUID::ARMFeatureRegisters& FeatureRegs) {
+  CPUID.SetCPUIDHostFeatures(FeatureRegs);
+}
+
 FEXCore::CPUID::FunctionResults FEXCore::Context::ContextImpl::RunCPUIDFunction(uint32_t Function, uint32_t Leaf) {
   return CPUID.RunFunction(Function, Leaf);
 }

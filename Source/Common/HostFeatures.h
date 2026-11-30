@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+#include <FEXCore/Core/CPUID.h>
 #include <FEXCore/Core/HostFeatures.h>
 #include <FEXCore/Utils/EnumUtils.h>
 
@@ -142,16 +143,24 @@ public:
   // This list is informed by Linux kernel's `Documentation/arch/arm64/cpu-feature-registers.rst`
   enum class FeatureRegType {
     ISAR0_EL1,
+    ISAR1_EL1,
+    ISAR2_EL1,
+    ISAR3_EL1,
+
+    MMFR0_EL1,
+    MMFR1_EL1,
+    MMFR2_EL1,
+    MMFR3_EL1,
+
     PFR0_EL1,
     PFR1_EL1,
-    MIDR_EL1,
-    ISAR1_EL1,
-    MMFR0_EL1,
-    MMFR2_EL1,
+    PFR2_EL1,
+    DCZID_EL0,
+
     ZFR0_EL1,
-    MMFR1_EL1,
-    MMFR3_EL1,
-    ISAR2_EL1,
+    SMFR0_EL1,
+
+    MIDR_EL1,
   };
 
 #define FIELD_FETCHER(feature, field, minimum_field) \
@@ -214,6 +223,214 @@ public:
       TS = 13 * 4,
       TLB = 14 * 4,
       RNDR = 15 * 4,
+    };
+  };
+
+  class ISAR1Reg final : public FeatureReg {
+  public:
+    FIELD_FETCHER(DPB, DPB, 0b0001);
+    FIELD_FETCHER(DPB2, DPB, 0b0010);
+
+    // Ignoring APA and API
+
+    FIELD_FETCHER(JSCVT, JSCVT, 0b0001);
+
+    FIELD_FETCHER(FCMA, FCMA, 0b0001);
+
+    FIELD_FETCHER(LRCPC, LRCPC, 0b0001);
+    FIELD_FETCHER(LRCPC2, LRCPC, 0b0010);
+    FIELD_FETCHER(LRCPC3, LRCPC, 0b0011);
+
+    // Ignoring GPA and GPI
+
+    FIELD_FETCHER(FRINTTS, FRINTTS, 0b0001);
+
+    FIELD_FETCHER(SB, SB, 0b0001);
+
+    FIELD_FETCHER(SPECRES, SPECRES, 0b0001);
+    FIELD_FETCHER(SPECRES2, SPECRES, 0b0010);
+
+    FIELD_FETCHER(BF16, BF16, 0b0001);
+    FIELD_FETCHER(SME_F64F64, BF16, 0b0010);
+
+    FIELD_FETCHER(DGH, DGH, 0b0001);
+
+    FIELD_FETCHER(I8MM, I8MM, 0b0001);
+
+    FIELD_FETCHER(XS, XS, 0b0001);
+
+    FIELD_FETCHER(LS64, LS64, 0b0001);
+    FIELD_FETCHER(LS64_V, LS64, 0b0010);
+    FIELD_FETCHER(LS64_ACCDATA, LS64, 0b0011);
+
+  private:
+    enum Field {
+      DPB = 0 * 4,
+      APA = 1 * 4,
+      API = 2 * 4,
+      JSCVT = 3 * 4,
+      FCMA = 4 * 4,
+      LRCPC = 5 * 4,
+      GPA = 6 * 4,
+      GPI = 7 * 4,
+      FRINTTS = 8 * 4,
+      SB = 9 * 4,
+      SPECRES = 10 * 4,
+      BF16 = 11 * 4,
+      DGH = 12 * 4,
+      I8MM = 13 * 4,
+      XS = 14 * 4,
+      LS64 = 15 * 4,
+    };
+  };
+
+  class ISAR2Reg final : public FeatureReg {
+  public:
+    FIELD_FETCHER(WFxt, WFxt, 0b0010);
+
+    FIELD_FETCHER(RPRES, RPRES, 0b0001);
+
+    FIELD_FETCHER(PACQARMA3, GPA3, 0b0001);
+
+    FIELD_FETCHER(MOPS, MOPS, 0b0001);
+
+    FIELD_FETCHER(HBC, BC, 0b0001);
+
+    uint64_t PAC_Minor() const {
+      return GetField(PAC_frac);
+    }
+
+    FIELD_FETCHER(CLRBHB, CLRBHB, 0b0001);
+
+    FIELD_FETCHER(SYSREG128, SYSREG_128, 0b0001);
+
+    FIELD_FETCHER(SYSINSTR128, SYSINSTR_128, 0b0001);
+
+    FIELD_FETCHER(PRFMSLC, PRFMSLC, 0b0001);
+
+    FIELD_FETCHER(RPRFM, RPRFM, 0b0001);
+
+    FIELD_FETCHER(CSSC, CSSC, 0b0001);
+
+  private:
+    enum Field {
+      WFxt = 0 * 4,
+      RPRES = 1 * 4,
+      GPA3 = 2 * 4,
+      APA3 = 3 * 4,
+      MOPS = 4 * 4,
+      BC = 5 * 4,
+      PAC_frac = 6 * 4,
+      CLRBHB = 7 * 4,
+      SYSREG_128 = 8 * 4,
+      SYSINSTR_128 = 9 * 4,
+      PRFMSLC = 10 * 4,
+      RES0 = 11 * 4,
+      RPRFM = 12 * 4,
+      CSSC = 13 * 4,
+      RES1 = 14 * 4,
+      ATS1A = 15 * 4,
+    };
+  };
+
+  class ISAR3Reg final : public FeatureReg {};
+
+  class MMFR0Reg final : public FeatureReg {
+  public:
+    FIELD_FETCHER(ECV, ECV, 0b0010);
+
+  private:
+    enum Field {
+      PARange = 0 * 4,
+      ASIDBits = 1 * 4,
+      BigEnd = 2 * 4,
+      SNSMem = 3 * 4,
+      BigEndEL0 = 4 * 4,
+      TGran16 = 5 * 4,
+      TGran64 = 6 * 4,
+      TGran4 = 7 * 4,
+      TGran16_2 = 8 * 4,
+      TGran64_2 = 9 * 4,
+      TGran4_2 = 10 * 4,
+      ExS = 11 * 4,
+      RES0 = 12 * 4,
+      RES1 = 13 * 4,
+      FGT = 14 * 4,
+      ECV = 15 * 4,
+    };
+  };
+
+  class MMFR1Reg final : public FeatureReg {
+  public:
+    FIELD_FETCHER(AFP, AFP, 0b0001);
+
+  private:
+    enum Field {
+      HAFDBS = 0 * 4,
+      VMIDBits = 1 * 4,
+      VH = 2 * 4,
+      HPDS = 3 * 4,
+      LO = 4 * 4,
+      PAN = 5 * 4,
+      SpecSEI = 6 * 4,
+      XNX = 7 * 4,
+      TWED = 8 * 4,
+      ETS = 9 * 4,
+      HCX = 10 * 4,
+      AFP = 11 * 4,
+      nTLBPA = 12 * 4,
+      TIDCP1 = 13 * 4,
+      CMOW = 14 * 4,
+      ECBHB = 15 * 4,
+    };
+  };
+
+  class MMFR2Reg final : public FeatureReg {
+  public:
+    FIELD_FETCHER(LSE2, AT, 0b0001);
+
+  private:
+    enum Field {
+      CnP = 0 * 4,
+      UAO = 1 * 4,
+      LSM = 2 * 4,
+      IESB = 3 * 4,
+      VARange = 4 * 4,
+      CCIDX = 5 * 4,
+      NV = 6 * 4,
+      ST = 7 * 4,
+      AT = 8 * 4,
+      IDS = 9 * 4,
+      FWB = 10 * 4,
+      RES0 = 11 * 4,
+      TTL = 12 * 4,
+      BBM = 13 * 4,
+      EVT = 14 * 4,
+      E0PD = 15 * 4,
+    };
+  };
+
+  class MMFR3Reg final : public FeatureReg {
+  public:
+    FIELD_FETCHER(S1POE, S1POE, 0b0001);
+
+  private:
+    enum Field {
+      TCRX = 0 * 4,
+      SCTLRX = 1 * 4,
+      S1PIE = 2 * 4,
+      S2PIE = 3 * 4,
+      S1POE = 4 * 4,
+      S2POE = 5 * 4,
+      AIE = 6 * 4,
+      MEC = 7 * 4,
+      D128 = 8 * 4,
+      D128_2 = 9 * 4,
+      SNERR = 10 * 4,
+      ANERR = 11 * 4,
+      SDERR = 13 * 4,
+      ADERR = 14 * 4,
+      SPEC_FPACC = 15 * 4,
     };
   };
 
@@ -354,6 +571,8 @@ public:
     };
   };
 
+  class PFR2Reg final : public FeatureReg {};
+
   class MIDRReg final : public FeatureReg {
   public:
     uint64_t GetRevision() const {
@@ -380,114 +599,6 @@ public:
       Variant = 5 * 4,
       // Implementer is 2 fields [31:24]
       // Upper 32-bits is entirely reserved
-    };
-  };
-
-  class ISAR1Reg final : public FeatureReg {
-  public:
-    FIELD_FETCHER(DPB, DPB, 0b0001);
-    FIELD_FETCHER(DPB2, DPB, 0b0010);
-
-    // Ignoring APA and API
-
-    FIELD_FETCHER(JSCVT, JSCVT, 0b0001);
-
-    FIELD_FETCHER(FCMA, FCMA, 0b0001);
-
-    FIELD_FETCHER(LRCPC, LRCPC, 0b0001);
-    FIELD_FETCHER(LRCPC2, LRCPC, 0b0010);
-    FIELD_FETCHER(LRCPC3, LRCPC, 0b0011);
-
-    // Ignoring GPA and GPI
-
-    FIELD_FETCHER(FRINTTS, FRINTTS, 0b0001);
-
-    FIELD_FETCHER(SB, SB, 0b0001);
-
-    FIELD_FETCHER(SPECRES, SPECRES, 0b0001);
-    FIELD_FETCHER(SPECRES2, SPECRES, 0b0010);
-
-    FIELD_FETCHER(BF16, BF16, 0b0001);
-    FIELD_FETCHER(SME_F64F64, BF16, 0b0010);
-
-    FIELD_FETCHER(DGH, DGH, 0b0001);
-
-    FIELD_FETCHER(I8MM, I8MM, 0b0001);
-
-    FIELD_FETCHER(XS, XS, 0b0001);
-
-    FIELD_FETCHER(LS64, LS64, 0b0001);
-    FIELD_FETCHER(LS64_V, LS64, 0b0010);
-    FIELD_FETCHER(LS64_ACCDATA, LS64, 0b0011);
-
-  private:
-    enum Field {
-      DPB = 0 * 4,
-      APA = 1 * 4,
-      API = 2 * 4,
-      JSCVT = 3 * 4,
-      FCMA = 4 * 4,
-      LRCPC = 5 * 4,
-      GPA = 6 * 4,
-      GPI = 7 * 4,
-      FRINTTS = 8 * 4,
-      SB = 9 * 4,
-      SPECRES = 10 * 4,
-      BF16 = 11 * 4,
-      DGH = 12 * 4,
-      I8MM = 13 * 4,
-      XS = 14 * 4,
-      LS64 = 15 * 4,
-    };
-  };
-
-  class MMFR0Reg final : public FeatureReg {
-  public:
-    FIELD_FETCHER(ECV, ECV, 0b0010);
-
-  private:
-    enum Field {
-      PARange = 0 * 4,
-      ASIDBits = 1 * 4,
-      BigEnd = 2 * 4,
-      SNSMem = 3 * 4,
-      BigEndEL0 = 4 * 4,
-      TGran16 = 5 * 4,
-      TGran64 = 6 * 4,
-      TGran4 = 7 * 4,
-      TGran16_2 = 8 * 4,
-      TGran64_2 = 9 * 4,
-      TGran4_2 = 10 * 4,
-      ExS = 11 * 4,
-      RES0 = 12 * 4,
-      RES1 = 13 * 4,
-      FGT = 14 * 4,
-      ECV = 15 * 4,
-    };
-  };
-
-  class MMFR2Reg final : public FeatureReg {
-  public:
-    FIELD_FETCHER(LSE2, AT, 0b0001);
-
-  private:
-    enum Field {
-      CnP = 0 * 4,
-      UAO = 1 * 4,
-      LSM = 2 * 4,
-      IESB = 3 * 4,
-      VARange = 4 * 4,
-      CCIDX = 5 * 4,
-      NV = 6 * 4,
-      ST = 7 * 4,
-      AT = 8 * 4,
-      IDS = 9 * 4,
-      FWB = 10 * 4,
-      RES0 = 11 * 4,
-      TTL = 12 * 4,
-      BBM = 13 * 4,
-      EVT = 14 * 4,
-      E0PD = 15 * 4,
     };
   };
 
@@ -537,120 +648,29 @@ public:
     };
   };
 
-  class MMFR1Reg final : public FeatureReg {
-  public:
-    FIELD_FETCHER(AFP, AFP, 0b0001);
-
-  private:
-    enum Field {
-      HAFDBS = 0 * 4,
-      VMIDBits = 1 * 4,
-      VH = 2 * 4,
-      HPDS = 3 * 4,
-      LO = 4 * 4,
-      PAN = 5 * 4,
-      SpecSEI = 6 * 4,
-      XNX = 7 * 4,
-      TWED = 8 * 4,
-      ETS = 9 * 4,
-      HCX = 10 * 4,
-      AFP = 11 * 4,
-      nTLBPA = 12 * 4,
-      TIDCP1 = 13 * 4,
-      CMOW = 14 * 4,
-      ECBHB = 15 * 4,
-    };
-  };
-
-  class MMFR3Reg final : public FeatureReg {
-  public:
-    FIELD_FETCHER(S1POE, S1POE, 0b0001);
-
-  private:
-    enum Field {
-      TCRX = 0 * 4,
-      SCTLRX = 1 * 4,
-      S1PIE = 2 * 4,
-      S2PIE = 3 * 4,
-      S1POE = 4 * 4,
-      S2POE = 5 * 4,
-      AIE = 6 * 4,
-      MEC = 7 * 4,
-      D128 = 8 * 4,
-      D128_2 = 9 * 4,
-      SNERR = 10 * 4,
-      ANERR = 11 * 4,
-      SDERR = 13 * 4,
-      ADERR = 14 * 4,
-      SPEC_FPACC = 15 * 4,
-    };
-  };
-
-  class ISAR2Reg final : public FeatureReg {
-  public:
-    FIELD_FETCHER(WFxt, WFxt, 0b0010);
-
-    FIELD_FETCHER(RPRES, RPRES, 0b0001);
-
-    FIELD_FETCHER(PACQARMA3, GPA3, 0b0001);
-
-    FIELD_FETCHER(MOPS, MOPS, 0b0001);
-
-    FIELD_FETCHER(HBC, BC, 0b0001);
-
-    uint64_t PAC_Minor() const {
-      return GetField(PAC_frac);
-    }
-
-    FIELD_FETCHER(CLRBHB, CLRBHB, 0b0001);
-
-    FIELD_FETCHER(SYSREG128, SYSREG_128, 0b0001);
-
-    FIELD_FETCHER(SYSINSTR128, SYSINSTR_128, 0b0001);
-
-    FIELD_FETCHER(PRFMSLC, PRFMSLC, 0b0001);
-
-    FIELD_FETCHER(RPRFM, RPRFM, 0b0001);
-
-    FIELD_FETCHER(CSSC, CSSC, 0b0001);
-
-  private:
-    enum Field {
-      WFxt = 0 * 4,
-      RPRES = 1 * 4,
-      GPA3 = 2 * 4,
-      APA3 = 3 * 4,
-      MOPS = 4 * 4,
-      BC = 5 * 4,
-      PAC_frac = 6 * 4,
-      CLRBHB = 7 * 4,
-      SYSREG_128 = 8 * 4,
-      SYSINSTR_128 = 9 * 4,
-      PRFMSLC = 10 * 4,
-      RES0 = 11 * 4,
-      RPRFM = 12 * 4,
-      CSSC = 13 * 4,
-      RES1 = 14 * 4,
-      ATS1A = 15 * 4,
-    };
-  };
-
+  class SMFR0Reg final : public FeatureReg {};
   class SVEVLReg final : public FeatureReg {};
 #undef FIELD_FETCHER
 
-
   ISAR0Reg ISAR0;
+  ISAR1Reg ISAR1;
+  ISAR2Reg ISAR2;
+  ISAR3Reg ISAR3;
+
+  MMFR0Reg MMFR0;
+  MMFR1Reg MMFR1;
+  MMFR2Reg MMFR2;
+  MMFR3Reg MMFR3;
+
   PFR0Reg PFR0;
   PFR1Reg PFR1;
-  MIDRReg MIDR;
-  ISAR1Reg ISAR1;
-  MMFR0Reg MMFR0;
-  ZFR0Reg ZFR0;
-  MMFR2Reg MMFR2;
-  MMFR1Reg MMFR1;
-  MMFR3Reg MMFR3;
-  ISAR2Reg ISAR2;
+  PFR2Reg PFR2;
   DCZIDReg DCZID;
+
+  ZFR0Reg ZFR0;
+  SMFR0Reg SMFR0;
+
+  MIDRReg MIDR;
   SVEVLReg SVEVL;
 
   static_assert(FEXCore::ToUnderlying(Feature::MAX) < 128);
@@ -676,6 +696,35 @@ public:
     return SVEVL.Get();
   }
 
+  FEXCore::CPUID::ARMFeatureRegisters GetCPUIDFeatureRegisters() const {
+    uint64_t CTR = 0;
+#if defined(ARCHITECTURE_arm64) && !defined(VIXL_SIMULATOR)
+    __asm volatile("mrs %[ctr], ctr_el0" : [ctr] "=r"(CTR));
+#endif
+
+    return {
+      .ISAR0 = ISAR0.Get(),
+      .ISAR1 = ISAR1.Get(),
+      .ISAR2 = ISAR2.Get(),
+      .ISAR3 = ISAR3.Get(),
+
+      .MMFR0 = MMFR0.Get(),
+      .MMFR1 = MMFR1.Get(),
+      .MMFR2 = MMFR2.Get(),
+      .MMFR3 = MMFR3.Get(),
+
+      .PFR0 = PFR0.Get(),
+      .PFR1 = PFR1.Get(),
+      .PFR2 = PFR2.Get(),
+      .DCZID = DCZID.Get(),
+
+      .ZFR0 = ZFR0.Get(),
+      .SMFR0 = SMFR0.Get(),
+
+      .CTR = CTR,
+    };
+  };
+
 protected:
   void FillFeatureFlags();
 
@@ -693,5 +742,13 @@ void FillMIDRInformationViaLinux(FEXCore::HostFeatures* Features);
 void FetchHostFeatures(FEX::CPUFeatures& Features, FEXCore::HostFeatures& HostFeatures, bool SupportsCacheMaintenanceOps, uint64_t CTR,
                        uint64_t MIDR);
 FEXCore::HostFeatures FetchHostFeatures(bool Is64BitMode);
+
+// Fetches host CPU features with correct source.
+// - If `CPUFeatureRegisters` config is set, use that.
+// - If vixl simulator is used, everything minus what it doesn't support.
+// - Otherwise read EL1 identification registers through `GetCPUFeaturesFromIDRegisters()`
+FEX::CPUFeatures FetchCPUFeatures();
+
+// Fetches host CPU features only through the EL1 identification registers.
 FEX::CPUFeatures GetCPUFeaturesFromIDRegisters();
 } // namespace FEX
