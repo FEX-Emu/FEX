@@ -1047,6 +1047,16 @@ void OpDispatchBuilder::AVX128_VPMULHW(OpcodeArgs, bool Signed) {
   });
 }
 
+void OpDispatchBuilder::AVX128_VPMADD52xUQ(OpcodeArgs, bool HighHalf) {
+  if (!CTX->HostFeatures.SupportsSVE128()) {
+    UnimplementedOp(Op);
+    return;
+  }
+
+  AVX128_VPDPImpl(
+    Op, [this, HighHalf](Ref Acc, Ref Src1, Ref Src2) -> Ref { return VPMADD52xUQOpImpl(OpSize::i128Bit, HighHalf, Acc, Src1, Src2); });
+}
+
 void OpDispatchBuilder::AVX128_InsertScalar_CVT_Float_To_Float(OpcodeArgs, IR::OpSize DstElementSize, IR::OpSize SrcElementSize) {
   // Gotta be careful with this operation.
   // It inserts in to the lowest element, retaining the remainder of the lower 128-bits.

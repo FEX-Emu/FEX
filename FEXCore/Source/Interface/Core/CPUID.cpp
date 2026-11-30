@@ -809,39 +809,40 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_07h(uint32_t Leaf) const {
               (0 << 31);                   // SSBD - Speculative Store Bypass Disable
   } else if (Leaf == 1) {
     const uint32_t SupportsAVXConvert = SupportsAVX() && CTX->HostFeatures.SupportsBF16;
+    const uint32_t SupportsAVXIFMA = SupportsAVX() && CTX->HostFeatures.SupportsSVE();
 
-    Res.eax = (0U << 0) |              // SHA512
-              (0U << 1) |              // SM3
-              (0U << 2) |              // SM4
-              (0U << 3) |              // RAO_INT
-              (SupportsAVXVNNI << 4) | // AVX_VNNI
-              (0U << 5) |              // AVX512_BF16
-              (0U << 6) |              // LASS (Linear Address Space Separation)
-              (0U << 7) |              // CMPCCXADD
-              (0U << 8) |              // ARCH_PERFMON_EXT
-              (0U << 9) |              // Reserved
-              (0U << 10) |             // FAST_REP_MOVSB
-              (0U << 11) |             // FAST_REP_STOSB
-              (0U << 12) |             // FAST_REP_CMPSB_SCASB
-              (0U << 13) |             // Reserved
-              (0U << 14) |             // Reserved
-              (0U << 15) |             // Reserved
-              (0U << 16) |             // Reserved
-              (1U << 17) |             // FRED (Flexible Return and Event Delivery)
-              (0U << 18) |             // LKGS (Load into Kernel GS Base)
-              (0U << 19) |             // WRMSRNS
-              (0U << 20) |             // NMI_SRC
-              (0U << 21) |             // AMX_FP16
-              (0U << 22) |             // HRESET
-              (0U << 23) |             // AVX_IFMA
-              (0U << 24) |             // Reserved
-              (0U << 25) |             // Reserved
-              (0U << 26) |             // LAM (Linear Address Masking)
-              (0U << 27) |             // MSRLIST
-              (0U << 28) |             // Reserved
-              (0U << 29) |             // Reserved
-              (0U << 30) |             // INVD_DISABLE_POST_BIOS_DONE
-              (0U << 31);              // MOVRS
+    Res.eax = (0U << 0) |               // SHA512
+              (0U << 1) |               // SM3
+              (0U << 2) |               // SM4
+              (0U << 3) |               // RAO_INT
+              (SupportsAVXVNNI << 4) |  // AVX_VNNI
+              (0U << 5) |               // AVX512_BF16
+              (0U << 6) |               // LASS (Linear Address Space Separation)
+              (0U << 7) |               // CMPCCXADD
+              (0U << 8) |               // ARCH_PERFMON_EXT
+              (0U << 9) |               // Reserved
+              (0U << 10) |              // FAST_REP_MOVSB
+              (0U << 11) |              // FAST_REP_STOSB
+              (0U << 12) |              // FAST_REP_CMPSB_SCASB
+              (0U << 13) |              // Reserved
+              (0U << 14) |              // Reserved
+              (0U << 15) |              // Reserved
+              (0U << 16) |              // Reserved
+              (1U << 17) |              // FRED (Flexible Return and Event Delivery)
+              (0U << 18) |              // LKGS (Load into Kernel GS Base)
+              (0U << 19) |              // WRMSRNS
+              (0U << 20) |              // NMI_SRC
+              (0U << 21) |              // AMX_FP16
+              (0U << 22) |              // HRESET
+              (SupportsAVXIFMA << 23) | // AVX_IFMA
+              (0U << 24) |              // Reserved
+              (0U << 25) |              // Reserved
+              (0U << 26) |              // LAM (Linear Address Masking)
+              (0U << 27) |              // MSRLIST
+              (0U << 28) |              // Reserved
+              (0U << 29) |              // Reserved
+              (0U << 30) |              // INVD_DISABLE_POST_BIOS_DONE
+              (0U << 31);               // MOVRS
 
     // Bits 4-31 currently reserved.
     Res.ebx = (0U << 0) | // PPIN

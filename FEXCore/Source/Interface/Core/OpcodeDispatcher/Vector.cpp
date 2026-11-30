@@ -4105,6 +4105,33 @@ void OpDispatchBuilder::VPMULHRSWOp(OpcodeArgs) {
   StoreResultFPR(Op, Result);
 }
 
+Ref OpDispatchBuilder::VPMADD52xUQOpImpl(OpSize Size, bool HighHalf, Ref Acc, Ref Src1, Ref Src2) {
+  auto AllOnes = _VectorImm(Size, OpSize::i8Bit, 0xFF);
+  auto Mask52Vec = _VUShrI(Size, OpSize::i64Bit, AllOnes, 12);
+
+  Ref Prod52;
+  if (!HighHalf) {
+    auto WholeProd = _VMul(Size, OpSize::i64Bit, Src1, Src2);
+    Prod52 = _VAnd(Size, WholeProd, Mask52Vec);
+  } else {
+    auto Src1Shl12 = _VShlI(Size, OpSize::i64Bit, Src1, 12);
+    auto Src2_52 = _VAnd(Size, Src2, Mask52Vec);
+    Prod52 = _VUMulH(Size, OpSize::i64Bit, Src1Shl12, Src2_52);
+  }
+
+  return _VAdd(Size, OpSize::i64Bit, Acc, Prod52);
+}
+
+void OpDispatchBuilder::VPMADD52xUQOp(OpcodeArgs, bool HighHalf) {
+  Ref Acc = LoadSourceFPR(Op, Op->Dest, Op->Flags);
+  Ref Src1 = LoadSourceFPR(Op, Op->Src[0], Op->Flags);
+  Ref Src2 = LoadSourceFPR(Op, Op->Src[1], Op->Flags);
+
+  Ref Result = VPMADD52xUQOpImpl(OpSizeFromSrc(Op), HighHalf, Acc, Src1, Src2);
+
+  StoreResultFPR(Op, Result);
+}
+
 Ref OpDispatchBuilder::HSUBPOpImpl(OpSize SrcSize, IR::OpSize ElementSize, Ref Src1, Ref Src2) {
   auto Even = _VUnZip(SrcSize, ElementSize, Src1, Src2);
   auto Odd = _VUnZip2(SrcSize, ElementSize, Src1, Src2);
