@@ -381,6 +381,7 @@ static void OverrideFeatures(FEXCore::HostFeatures* Features, uint64_t ForceSVEW
   ENABLE_DISABLE_OPTION(SupportsDotProd, DOTPROD, DOTPROD);
   ENABLE_DISABLE_OPTION(SupportsBF16, BF16, BF16);
   ENABLE_DISABLE_OPTION(SupportsCPUIndexInTPIDRRO, TPIDRRO, TPIDRRO);
+  ENABLE_DISABLE_OPTION(SupportsSVE2_1, SVE2P1, SVE2P1);
   GET_SINGLE_OPTION(Crypto, CRYPTO);
 
 #undef ENABLE_DISABLE_OPTION
@@ -514,6 +515,7 @@ void FetchHostFeatures(FEX::CPUFeatures& Features, FEXCore::HostFeatures& HostFe
   HostFeatures.SupportsI8MM = Features.Supports(CPUFeatures::Feature::I8MM);
   HostFeatures.SupportsDotProd = Features.Supports(CPUFeatures::Feature::DotProd);
   HostFeatures.SupportsBF16 = Features.Supports(CPUFeatures::Feature::BF16);
+  HostFeatures.SupportsSVE2_1 = Features.Supports(CPUFeatures::Feature::SVE2_1);
 
 #ifdef VIXL_SIMULATOR
   // Hardcode enable SVE with 256-bit wide registers.
@@ -621,13 +623,15 @@ FEXCore::HostFeatures FetchHostFeatures(bool Is64BitMode) {
   if (!CPUFeatureRegisters().empty()) {
     Features = GetCPUFeaturesFromConfig(CPUFeatureRegisters());
   } else {
-#ifdef ARCHITECTURE_x86_64
+#if defined(ARCHITECTURE_x86_64) || defined(VIXL_SIMULATOR)
     Features = CPUFeaturesAll {};
 
     // Vixl simulator doesn't support AFP.
     Features.RemoveFeature(CPUFeatures::Feature::AFP);
     // Vixl simulator doesn't support RPRES.
     Features.RemoveFeature(CPUFeatures::Feature::RPRES);
+    // Vixl simulator doesn't support SVE2.1.
+    Features.RemoveFeature(CPUFeatures::Feature::SVE2_1);
 #else
     Features = GetCPUFeaturesFromIDRegisters();
 #endif
