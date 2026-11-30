@@ -4034,12 +4034,14 @@ DEF_OP(VMul) {
   LOGMAN_THROW_A_FMT(!Is256Bit || HostSupportsSVE256, "Need SVE256 support in order to use {} with 256-bit operation", __func__);
 
   const auto SubRegSize = ConvertSubRegSize16(IROp);
+  const auto Is64BitElems = SubRegSize == ARMEmitter::SubRegSize::i64Bit;
+  LOGMAN_THROW_A_FMT(!Is64BitElems || HostSupportsSVE(), "Need SVE support in order to use {} with 64-bit elements", __func__);
 
   const auto Dst = GetVReg(Node);
   const auto Vector1 = GetVReg(Op->Vector1);
   const auto Vector2 = GetVReg(Op->Vector2);
 
-  if (HostSupportsSVE256 && Is256Bit) {
+  if ((HostSupportsSVE256 && Is256Bit) || Is64BitElems) {
     mul(SubRegSize, Dst.Z(), Vector1.Z(), Vector2.Z());
   } else {
     mul(SubRegSize, Dst.Q(), Vector1.Q(), Vector2.Q());
@@ -4501,9 +4503,10 @@ DEF_OP(VUMulH) {
   const auto OpSize = IROp->Size;
 
   const auto ElementSize = Op->Header.ElementSize;
-  const auto SubRegSize = ConvertSubRegSize8(IROp);
+  const auto SubRegSize = ConvertSubRegSize16(IROp);
   const auto Is256Bit = OpSize == IR::OpSize::i256Bit;
   LOGMAN_THROW_A_FMT(!Is256Bit || HostSupportsSVE256, "Need SVE256 support in order to use {} with 256-bit operation", __func__);
+  LOGMAN_THROW_A_FMT((ElementSize != IR::OpSize::i64Bit) || HostSupportsSVE(), "Need SVE support in order to use {} with 64-bit elements", __func__);
 
   const auto Is128Bit = OpSize == IR::OpSize::i128Bit;
 
@@ -4514,6 +4517,7 @@ DEF_OP(VUMulH) {
   const auto SubRegSizeLarger = ElementSize == IR::OpSize::i8Bit  ? ARMEmitter::SubRegSize::i16Bit :
                                 ElementSize == IR::OpSize::i16Bit ? ARMEmitter::SubRegSize::i32Bit :
                                 ElementSize == IR::OpSize::i32Bit ? ARMEmitter::SubRegSize::i64Bit :
+                                ElementSize == IR::OpSize::i64Bit ? ARMEmitter::SubRegSize::i128Bit :
                                                                     ARMEmitter::SubRegSize::i8Bit;
 
   if (HostSupportsSVE256 && Is256Bit) {
@@ -4540,7 +4544,7 @@ DEF_OP(VUMulH) {
     umull(SubRegSizeLarger, Dst.D(), Vector1.D(), Vector2.D());
     shrn(SubRegSize, Dst.D(), Dst.D(), IR::OpSizeAsBits(ElementSize));
   } else {
-    // ASIMD doesn't have a umulh. Need to emulate.
+    // ASIMD doesn't have umulh. Need to emulate with umull.
     umull2(SubRegSizeLarger, VTMP1.Q(), Vector1.Q(), Vector2.Q());
     umull(SubRegSizeLarger, Dst.D(), Vector1.D(), Vector2.D());
     uzp2(SubRegSize, Dst.Q(), Dst.Q(), VTMP1.Q());
@@ -4552,9 +4556,10 @@ DEF_OP(VSMulH) {
   const auto OpSize = IROp->Size;
 
   const auto ElementSize = Op->Header.ElementSize;
-  const auto SubRegSize = ConvertSubRegSize8(IROp);
+  const auto SubRegSize = ConvertSubRegSize16(IROp);
   const auto Is256Bit = OpSize == IR::OpSize::i256Bit;
   LOGMAN_THROW_A_FMT(!Is256Bit || HostSupportsSVE256, "Need SVE256 support in order to use {} with 256-bit operation", __func__);
+  LOGMAN_THROW_A_FMT((ElementSize != IR::OpSize::i64Bit) || HostSupportsSVE(), "Need SVE support in order to use {} with 64-bit elements", __func__);
 
   const auto Is128Bit = OpSize == IR::OpSize::i128Bit;
 
@@ -4565,6 +4570,7 @@ DEF_OP(VSMulH) {
   const auto SubRegSizeLarger = ElementSize == IR::OpSize::i8Bit  ? ARMEmitter::SubRegSize::i16Bit :
                                 ElementSize == IR::OpSize::i16Bit ? ARMEmitter::SubRegSize::i32Bit :
                                 ElementSize == IR::OpSize::i32Bit ? ARMEmitter::SubRegSize::i64Bit :
+                                ElementSize == IR::OpSize::i64Bit ? ARMEmitter::SubRegSize::i128Bit :
                                                                     ARMEmitter::SubRegSize::i8Bit;
 
   if (HostSupportsSVE256 && Is256Bit) {
@@ -4591,7 +4597,7 @@ DEF_OP(VSMulH) {
     smull(SubRegSizeLarger, Dst.D(), Vector1.D(), Vector2.D());
     shrn(SubRegSize, Dst.D(), Dst.D(), IR::OpSizeAsBits(ElementSize));
   } else {
-    // ASIMD doesn't have a umulh. Need to emulate.
+    // ASIMD doesn't have smulh. Need to emulate with smull.
     smull2(SubRegSizeLarger, VTMP1.Q(), Vector1.Q(), Vector2.Q());
     smull(SubRegSizeLarger, Dst.D(), Vector1.D(), Vector2.D());
     uzp2(SubRegSize, Dst.Q(), Dst.Q(), VTMP1.Q());
