@@ -662,20 +662,20 @@ def main():
         "-isystem", "/usr/i686-linux-gnu/include",
         "-O2",
         "-m32",
-        "--target=i686-linux-unknown",
+        "--target=i686-linux-gnu",
     ]
 
     args_x86_64 = [
         "-isystem", "/usr/x86_64-linux-gnu/include",
         "-O2",
-        "--target=x86_64-linux-unknown",
+        "--target=x86_64-linux-gnu",
         "-DARCHITECTURE_x86_64",
     ]
 
     args_aarch64 = [
         "-isystem", "/usr/aarch64-linux-gnu/include",
         "-O2",
-        "--target=aarch64-linux-unknown",
+        "--target=aarch64-linux-gnu",
         "-DARCHITECTURE_arm64",
     ]
 

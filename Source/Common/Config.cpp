@@ -662,7 +662,7 @@ fextl::string GetDataDirectory(bool Global, const PortableInformation& PortableI
     DataDir = DataOverride;
   } else {
     // use ~/.local/share if XDG_DATA_HOME is unset
-    DataDir = DataXDG ? DataXDG : fmt::format("{}/.local/share", HomeDir);
+    DataDir = DataXDG ? DataXDG : fextl::fmt::format("{}/.local/share", HomeDir);
     DataDir += "/fex-emu/";
   }
 
@@ -709,7 +709,7 @@ fextl::string GetConfigDirectory(bool Global, const PortableInformation& Portabl
     ConfigDir = ConfigOverride;
   } else {
     // use ~/.config if XDG_CONFIG_HOME is unset
-    ConfigDir = ConfigXDG ? ConfigXDG : fmt::format("{}/.config", HomeDir);
+    ConfigDir = ConfigXDG ? ConfigXDG : fextl::fmt::format("{}/.config", HomeDir);
     ConfigDir += "/fex-emu/";
   }
 

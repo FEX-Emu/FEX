@@ -9,16 +9,33 @@ def GetDistroInfo():
     DistroName = "Unknown"
     DistroVersion = "Unknown"
 
-    with open("/etc/lsb-release", 'r') as f:
+    try:
+        with open("/etc/lsb-release", 'r') as f:
+            while True:
+                Line = f.readline()
+                if not Line:
+                    break
+                Split = Line.split("=")
+                if Split[0] == "DISTRIB_ID":
+                    DistroName = Split[1].lower().rstrip()
+                if Split[0] == "DISTRIB_RELEASE":
+                    DistroVersion = Split[1].rstrip()
+
+        return [DistroName, DistroVersion]
+    except:
+        pass
+    # /etc/lsb-release is removed in newer Ubuntu.
+    # Use /etc/os-release instead.
+    with open("/etc/os-release", 'r') as f:
         while True:
             Line = f.readline()
             if not Line:
                 break
             Split = Line.split("=")
-            if Split[0] == "DISTRIB_ID":
-                DistroName = Split[1].lower().rstrip()
-            if Split[0] == "DISTRIB_RELEASE":
-                DistroVersion = Split[1].rstrip()
+            if Split[0] == "NAME":
+                DistroName = Split[1].lower().rstrip().strip("\"")
+            if Split[0] == "VERSION_ID":
+                DistroVersion = Split[1].rstrip().strip("\"")
 
     return [DistroName, DistroVersion]
 
