@@ -299,7 +299,8 @@ DEF_OP(ProcessorID) {
 DEF_OP(RDRAND) {
   auto Op = IROp->C<IR::IROp_RDRAND>();
 
-  if (CTX->HostFeatures.SupportsRAND) {
+  // Workaround for RNDRRS errata on Oryon cores.
+  if (CTX->HostFeatures.SupportsRAND || (!Op->GetReseeded && CTX->HostFeatures.ErrataRNDRRSBroken)) {
     mrs(GetReg(Node), Op->GetReseeded ? ARMEmitter::SystemRegister::RNDRRS : ARMEmitter::SystemRegister::RNDR);
     return;
   }
