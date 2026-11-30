@@ -4938,13 +4938,20 @@ void OpDispatchBuilder::INTOp(OpcodeArgs) {
         return;
       }
 
-      if (CTX->HostFeatures.ProcessFeatures.HostType == FEXCore::HostFeatures::HostTypeEnum::Arm64ec) {
-        // This is used when QueryPerformanceCounter is called on recent Windows versions, it causes CNTVCT to be written into RAX.
-        constexpr uint8_t GET_CNTVCT_LITERAL = 0x81;
-        if (Literal == GET_CNTVCT_LITERAL) {
-          StoreGPRRegister(X86State::REG_RAX, _CycleCounter(false));
-          return;
+      // This is used when QueryPerformanceCounter is called on recent Windows versions, it causes CNTVCT to be written into RAX,
+      // or EDX:EAX for 32-bit processes.
+      constexpr uint8_t GET_CNTVCT_LITERAL = 0x81;
+      if (Literal == GET_CNTVCT_LITERAL) {
+        auto Counter = _CycleCounter(false);
+        if (Is64BitMode) {
+          StoreGPRRegister(X86State::REG_RAX, Counter);
+
+        } else {
+          StoreGPRRegister(X86State::REG_RAX, _Bfe(OpSize::i64Bit, 32, 0, Counter));
+          StoreGPRRegister(X86State::REG_RDX, _Bfe(OpSize::i64Bit, 32, 32, Counter));
         }
+
+        return;
       }
     }
 
