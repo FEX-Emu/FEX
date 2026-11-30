@@ -3924,8 +3924,7 @@ Ref OpDispatchBuilder::VPDPWxxDOpImpl(IR::OpSize Size, Ref Acc, Ref Src1, Ref Sr
         auto OneTwentyEight = _VectorImm(Size, OpSize::i8Bit, 0x80);
         auto OneTwentyEightShl8 = _VZip(Size, OpSize::i8Bit, Zeros, OneTwentyEight);
         auto Src1Signed = _VXor(Size, Src1, OneTwentyEightShl8);
-        auto SixtyFour = _VectorImm(Size, OpSize::i8Bit, 0x40);
-        auto SixtyFourShl8 = _VZip(Size, OpSize::i8Bit, Zeros, SixtyFour);
+        auto SixtyFourShl8 = _VUShrI(Size, OpSize::i16Bit, OneTwentyEightShl8, 1);
         auto DotProduct = _VSDot2(Size, OpSize::i32Bit, Init, Src2, SixtyFourShl8);
         DotProduct = _VSDot2(Size, OpSize::i32Bit, DotProduct, Src2, SixtyFourShl8);
         DotProduct = _VSDot2(Size, OpSize::i32Bit, DotProduct, Src1Signed, Src2);
@@ -3942,8 +3941,7 @@ Ref OpDispatchBuilder::VPDPWxxDOpImpl(IR::OpSize Size, Ref Acc, Ref Src1, Ref Sr
         auto OneTwentyEight = _VectorImm(Size, OpSize::i8Bit, 0x80);
         auto OneTwentyEightShl8 = _VZip(Size, OpSize::i8Bit, Zeros, OneTwentyEight);
         auto Src2Signed = _VXor(Size, Src2, OneTwentyEightShl8);
-        auto SixtyFour = _VectorImm(Size, OpSize::i8Bit, 0x40);
-        auto SixtyFourShl8 = _VZip(Size, OpSize::i8Bit, Zeros, SixtyFour);
+        auto SixtyFourShl8 = _VUShrI(Size, OpSize::i16Bit, OneTwentyEightShl8, 1);
         auto DotProduct = _VSDot2(Size, OpSize::i32Bit, Init, Src1, SixtyFourShl8);
         DotProduct = _VSDot2(Size, OpSize::i32Bit, DotProduct, Src1, SixtyFourShl8);
         DotProduct = _VSDot2(Size, OpSize::i32Bit, DotProduct, Src2Signed, Src1);
