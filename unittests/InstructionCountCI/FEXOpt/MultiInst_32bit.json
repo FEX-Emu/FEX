@@ -66,6 +66,112 @@
         "str w26, [x10, #296]",
         "cfinv"
       ]
+    },
+    "x87 int64->f32": {
+      "x86InstructionCount": 2,
+      "ExpectedInstructionCount": 37,
+      "Comment": [
+        "For converting integers to floats, i386 tends to go through x87",
+        "uint32_t -> float also goes through this path by zero extending to 64-bit first",
+        "FEX can optimize this pattern",
+        "Commonly seen in wine dsound"
+      ],
+      "x86Insts": [
+        "fild qword [eax]",
+        "fstp dword [ebx]"
+      ],
+      "ExpectedArm64ASM": [
+        "ldr x20, [x4]",
+        "mrs x21, nzcv",
+        "mov w22, #0x0",
+        "cmp x20, #0x0 (0)",
+        "mov w23, #0x8000",
+        "csel x23, x23, x22, lt",
+        "cneg x20, x20, mi",
+        "mov w12, #0x3f",
+        "mov x0, #0x3f",
+        "clz x13, x20",
+        "sub x13, x0, x13",
+        "sub x12, x12, x13",
+        "lsl x13, x20, x12",
+        "mov w14, #0x403e",
+        "sub x12, x14, x12",
+        "cmp x20, #0x0 (0)",
+        "csel x20, x22, x12, eq",
+        "orr x20, x23, x20",
+        "fmov d2, x13",
+        "fmov v2.D[1], x20",
+        "msr nzcv, x21",
+        "str x30, [sp, #-16]!",
+        "mov v0.16b, v2.16b",
+        "ldr x0, [x28, #1480]",
+        "ldr x3, [x28, #1488]",
+        "blr x0",
+        "ldr x30, [sp], #16",
+        "fmov s2, s0",
+        "str s2, [x6]",
+        "ldrb w20, [x28, #1051]",
+        "ldrb w21, [x28, #1202]",
+        "mov w22, #0x1",
+        "add w20, w20, #0x7 (7)",
+        "and w20, w20, #0x7",
+        "lsl w20, w22, w20",
+        "bic w20, w21, w20",
+        "strb w20, [x28, #1202]"
+      ]
+    },
+    "x87 int64->f64": {
+      "x86InstructionCount": 2,
+      "ExpectedInstructionCount": 37,
+      "Comment": [
+        "For converting integers to floats, i386 tends to go through x87",
+        "uint32_t -> float also goes through this path by zero extending to 64-bit first",
+        "FEX can optimize this pattern",
+        "Commonly seen in wine dsound"
+      ],
+      "x86Insts": [
+        "fild qword [eax]",
+        "fstp qword [ebx]"
+      ],
+      "ExpectedArm64ASM": [
+        "ldr x20, [x4]",
+        "mrs x21, nzcv",
+        "mov w22, #0x0",
+        "cmp x20, #0x0 (0)",
+        "mov w23, #0x8000",
+        "csel x23, x23, x22, lt",
+        "cneg x20, x20, mi",
+        "mov w12, #0x3f",
+        "mov x0, #0x3f",
+        "clz x13, x20",
+        "sub x13, x0, x13",
+        "sub x12, x12, x13",
+        "lsl x13, x20, x12",
+        "mov w14, #0x403e",
+        "sub x12, x14, x12",
+        "cmp x20, #0x0 (0)",
+        "csel x20, x22, x12, eq",
+        "orr x20, x23, x20",
+        "fmov d2, x13",
+        "fmov v2.D[1], x20",
+        "msr nzcv, x21",
+        "str x30, [sp, #-16]!",
+        "mov v0.16b, v2.16b",
+        "ldr x0, [x28, #1496]",
+        "ldr x3, [x28, #1504]",
+        "blr x0",
+        "ldr x30, [sp], #16",
+        "fmov d2, d0",
+        "str d2, [x6]",
+        "ldrb w20, [x28, #1051]",
+        "ldrb w21, [x28, #1202]",
+        "mov w22, #0x1",
+        "add w20, w20, #0x7 (7)",
+        "and w20, w20, #0x7",
+        "lsl w20, w22, w20",
+        "bic w20, w21, w20",
+        "strb w20, [x28, #1202]"
+      ]
     }
   }
 }
