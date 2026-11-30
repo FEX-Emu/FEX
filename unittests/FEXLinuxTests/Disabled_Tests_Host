@@ -1,1 +1,3 @@
-
+# Only viable under FEX.
+fex_feature_flags.32
+fex_feature_flags.64

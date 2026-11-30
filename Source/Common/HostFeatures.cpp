@@ -69,29 +69,45 @@ static int ReadSVEVectorLengthInBits() {
   }
 
 GetSysReg(ISAR0_EL1, ID_AA64ISAR0_EL1);
-GetSysReg(PFR0_EL1, ID_AA64PFR0_EL1);
-GetSysReg(PFR1_EL1, ID_AA64PFR1_EL1);
-GetSysReg(MIDR_EL1, MIDR_EL1);
 GetSysReg(ISAR1_EL1, ID_AA64ISAR1_EL1);
+GetSysReg(ISAR2_EL1, ID_AA64ISAR2_EL1);
+#ifndef _WIN32
+GetSysReg(ISAR3_EL1, s3_0_c0_c6_3); // Can't request by name
+#endif
+
 GetSysReg(MMFR0_EL1, ID_AA64MMFR0_EL1);
+GetSysReg(MMFR1_EL1, ID_AA64MMFR1_EL1);
 GetSysReg(MMFR2_EL1, ID_AA64MMFR2_EL1);
 #ifndef _WIN32
 GetSysReg(MMFR3_EL1, s3_0_c0_c7_3); // Can't request by name
 #endif
-GetSysReg(ZFR0_EL1, s3_0_c0_c4_4); // Can't request by name
-GetSysReg(MMFR1_EL1, ID_AA64MMFR1_EL1);
-GetSysReg(ISAR2_EL1, ID_AA64ISAR2_EL1);
+
+GetSysReg(PFR0_EL1, ID_AA64PFR0_EL1);
+GetSysReg(PFR1_EL1, ID_AA64PFR1_EL1);
+#ifndef _WIN32
+GetSysReg(PFR2_EL1, s3_0_c0_c4_2); // Can't request by name
+#endif
 GetSysReg(DCZID_EL0, DCZID_EL0);
+
+GetSysReg(MIDR_EL1, MIDR_EL1);
+GetSysReg(ZFR0_EL1, s3_0_c0_c4_4);  // Can't request by name
+GetSysReg(SMFR0_EL1, s3_0_c0_c4_5); // Can't request by name
 
 class CPUFeaturesFromID final : public FEX::CPUFeatures {
 public:
   CPUFeaturesFromID() {
     ISAR0.SetReg(Get_ISAR0_EL1());
-    PFR0.SetReg(Get_PFR0_EL1());
-    PFR1.SetReg(Get_PFR1_EL1());
-    MIDR.SetReg(Get_MIDR_EL1());
     ISAR1.SetReg(Get_ISAR1_EL1());
+    ISAR2.SetReg(Get_ISAR2_EL1());
+
+#ifndef _WIN32
+    if (FEX::LinuxVersion::CalculateHostKernelVersion() >= FEX::LinuxVersion::KernelVersion(6, 9)) {
+      ISAR3.SetReg(Get_ISAR3_EL1());
+    }
+#endif
+
     MMFR0.SetReg(Get_MMFR0_EL1());
+    MMFR1.SetReg(Get_MMFR1_EL1());
     MMFR2.SetReg(Get_MMFR2_EL1());
 #ifndef _WIN32
     if (FEX::LinuxVersion::CalculateHostKernelVersion() >= FEX::LinuxVersion::KernelVersion(6, 5)) {
@@ -99,13 +115,26 @@ public:
       MMFR3.SetReg(Get_MMFR3_EL1());
     }
 #endif
-    MMFR1.SetReg(Get_MMFR1_EL1());
-    ISAR2.SetReg(Get_ISAR2_EL1());
+
+    PFR0.SetReg(Get_PFR0_EL1());
+    PFR1.SetReg(Get_PFR1_EL1());
+#ifndef _WIN32
+    if (FEX::LinuxVersion::CalculateHostKernelVersion() >= FEX::LinuxVersion::KernelVersion(6, 9)) {
+      PFR2.SetReg(Get_PFR2_EL1());
+    }
+#endif
     DCZID.SetReg(Get_DCZID_EL0());
+
+    MIDR.SetReg(Get_MIDR_EL1());
 
     if (PFR0.SupportsSVE()) {
       // Can only query if SVE is supported.
       ZFR0.SetReg(Get_ZFR0_EL1());
+    }
+
+    if (PFR1.SupportsSME()) {
+      // Can only query if SME is supported.
+      SMFR0.SetReg(Get_SMFR0_EL1());
     }
     FillFeatureFlags();
 
@@ -161,10 +190,14 @@ public:
         ISAR1.SetReg(ValueHex);
       } else if (Key == "isar2") {
         ISAR2.SetReg(ValueHex);
+      } else if (Key == "isar3") {
+        ISAR3.SetReg(ValueHex);
       } else if (Key == "pfr0") {
         PFR0.SetReg(ValueHex);
       } else if (Key == "pfr1") {
         PFR1.SetReg(ValueHex);
+      } else if (Key == "pfr2") {
+        PFR2.SetReg(ValueHex);
       } else if (Key == "midr") {
         MIDR.SetReg(ValueHex);
       } else if (Key == "mmfr0") {
@@ -177,6 +210,8 @@ public:
         MMFR3.SetReg(ValueHex);
       } else if (Key == "zfr0") {
         ZFR0.SetReg(ValueHex);
+      } else if (Key == "smfr0") {
+        SMFR0.SetReg(ValueHex);
       } else if (Key == "dczid") {
         DCZID.SetReg(ValueHex);
       } else if (Key == "svevl") {
@@ -616,10 +651,11 @@ namespace TPIDRRO {
 } // namespace TPIDRRO
 #endif
 
-FEXCore::HostFeatures FetchHostFeatures(bool Is64BitMode) {
-  FEX_CONFIG_OPT(CPUFeatureRegisters, CPUFEATUREREGISTERS);
 
+FEX::CPUFeatures FetchCPUFeatures() {
+  FEX_CONFIG_OPT(CPUFeatureRegisters, CPUFEATUREREGISTERS);
   CPUFeatures Features {};
+
   if (!CPUFeatureRegisters().empty()) {
     Features = GetCPUFeaturesFromConfig(CPUFeatureRegisters());
   } else {
@@ -636,6 +672,12 @@ FEXCore::HostFeatures FetchHostFeatures(bool Is64BitMode) {
     Features = GetCPUFeaturesFromIDRegisters();
 #endif
   }
+
+  return Features;
+}
+
+FEXCore::HostFeatures FetchHostFeatures(bool Is64BitMode) {
+  CPUFeatures Features = FetchCPUFeatures();
 
   uint64_t CTR = 0;
   uint64_t MIDR = 0;

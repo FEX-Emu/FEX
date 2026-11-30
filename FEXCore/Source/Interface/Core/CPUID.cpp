@@ -1025,7 +1025,7 @@ static_assert(GitString.size() < 32);
 // Hypervisor CPUID information leaf
 FEXCore::CPUID::FunctionResults CPUIDEmu::Function_4000_0001h(uint32_t Leaf) const {
   FEXCore::CPUID::FunctionResults Res {};
-  constexpr uint32_t MaximumSubLeafNumber = 2;
+  constexpr uint32_t MaximumSubLeafNumber = 10;
   if (Leaf == 0) {
     // EAX[3:0] Is the host architecture that FEX is running under
 #ifdef ARCHITECTURE_x86_64
@@ -1046,6 +1046,37 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_4000_0001h(uint32_t Leaf) con
     memcpy(&Res, GitString.data(), std::min<size_t>(GitString.size(), sizeof(FEXCore::CPUID::FunctionResults)));
   } else if (Leaf == 2) {
     memcpy(&Res, GitString.data() + 16, std::min<size_t>(std::max<ssize_t>(0, GitString.size() - 16), sizeof(FEXCore::CPUID::FunctionResults)));
+  } else if (Leaf == 3) {
+    // ISAR0, ISAR1
+    memcpy(&Res.eax, &ARMRegisters.ISAR0, sizeof(uint64_t));
+    memcpy(&Res.ecx, &ARMRegisters.ISAR1, sizeof(uint64_t));
+  } else if (Leaf == 4) {
+    // ISAR2, ISAR3
+    memcpy(&Res.eax, &ARMRegisters.ISAR2, sizeof(uint64_t));
+    memcpy(&Res.ecx, &ARMRegisters.ISAR3, sizeof(uint64_t));
+  } else if (Leaf == 5) {
+    // MMFR0, MMFR1
+    memcpy(&Res.eax, &ARMRegisters.MMFR0, sizeof(uint64_t));
+    memcpy(&Res.ecx, &ARMRegisters.MMFR1, sizeof(uint64_t));
+  } else if (Leaf == 6) {
+    // MMFR2, MMFR3
+    memcpy(&Res.eax, &ARMRegisters.MMFR2, sizeof(uint64_t));
+    memcpy(&Res.ecx, &ARMRegisters.MMFR3, sizeof(uint64_t));
+  } else if (Leaf == 7) {
+    // PFR0, PFR1
+    memcpy(&Res.eax, &ARMRegisters.PFR0, sizeof(uint64_t));
+    memcpy(&Res.ecx, &ARMRegisters.PFR1, sizeof(uint64_t));
+  } else if (Leaf == 8) {
+    // PFR2, DCZID
+    memcpy(&Res.eax, &ARMRegisters.PFR2, sizeof(uint64_t));
+    memcpy(&Res.ecx, &ARMRegisters.DCZID, sizeof(uint64_t));
+  } else if (Leaf == 9) {
+    // ZFR0, SMFR0
+    memcpy(&Res.eax, &ARMRegisters.ZFR0, sizeof(uint64_t));
+    memcpy(&Res.ecx, &ARMRegisters.SMFR0, sizeof(uint64_t));
+  } else if (Leaf == 10) {
+    // CTR, Reserved
+    memcpy(&Res.eax, &ARMRegisters.CTR, sizeof(uint64_t));
   }
 
   return Res;

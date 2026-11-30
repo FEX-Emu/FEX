@@ -33,4 +33,6 @@ public:
 private:
   SYSTEM_CPU_INFORMATION CpuInfo {};
 };
+
+FEX::CPUFeatures FetchCPUFeatures();
 } // namespace FEX::Windows
