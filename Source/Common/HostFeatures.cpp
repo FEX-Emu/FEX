@@ -621,13 +621,15 @@ FEXCore::HostFeatures FetchHostFeatures(bool Is64BitMode) {
   if (!CPUFeatureRegisters().empty()) {
     Features = GetCPUFeaturesFromConfig(CPUFeatureRegisters());
   } else {
-#ifdef ARCHITECTURE_x86_64
+#if defined(ARCHITECTURE_x86_64) || defined(VIXL_SIMULATOR)
     Features = CPUFeaturesAll {};
 
     // Vixl simulator doesn't support AFP.
     Features.RemoveFeature(CPUFeatures::Feature::AFP);
     // Vixl simulator doesn't support RPRES.
     Features.RemoveFeature(CPUFeatures::Feature::RPRES);
+    // Vixl simulator doesn't support SVE2.1.
+    Features.RemoveFeature(CPUFeatures::Feature::SVE2_1);
 #else
     Features = GetCPUFeaturesFromIDRegisters();
 #endif
