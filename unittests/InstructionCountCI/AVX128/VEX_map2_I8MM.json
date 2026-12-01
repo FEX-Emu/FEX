@@ -2,7 +2,8 @@
   "Features": {
     "Bitness": 64,
     "EnabledHostFeatures": [
-      "I8MM"
+      "I8MM",
+      "DOTPROD"
     ],
     "DisabledHostFeatures": [
       "AFP",
