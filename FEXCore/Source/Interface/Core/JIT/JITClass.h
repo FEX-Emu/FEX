@@ -69,6 +69,7 @@ private:
   const bool HostSupportsAVX256 {};
   const bool HostSupportsRPRES {};
   const bool HostSupportsAFP {};
+  const bool HostErrataNEPFalseDependency {};
 
   bool HostSupportsSVE() const {
     return HostSupportsSVE128 || HostSupportsSVE256;

@@ -348,6 +348,12 @@ void Arm64JITCore::VFScalarOperation(IR::OpSize OpSize, IR::OpSize ElementSize, 
       }
     }
   } else { // Dst same as Vector2
+    if (HostSupportsAFP && HostErrataNEPFalseDependency) {
+      // Workaround for Oryon-3 performance errata. Emitting this extra MOV
+      // breaks the false dependency with the destination register.
+      // More details here: https://gist.github.com/tycho/3b0abf6673b5f3065496f7ddd77ec0a0
+      mov(VTMP1.Q(), Vector1.Q());
+    }
 
     ScalarEmit(VTMP1, Vector1, Vector2);
 

@@ -558,6 +558,16 @@ static void HandleErrata(FEXCore::HostFeatures* HostFeatures, uint64_t MIDR) {
     // Because the `dc zva` optimization was implemented for Ampere, only use that path on the hardware.
     HostFeatures->PreferZVAForVZero = HostFeatures->SupportsCLZERO;
   }
+
+  if (MIDR_Implementer == Implementer_QCOM && MIDR_PartNum == PartNum_Oryon3) {
+    // When FPCR.NEP is set, Oryon 3 cores will stall if the destination
+    // register of any two scalar FP instructions is the same due to a false
+    // data dependency created in the pipeline. When this errata is present, we
+    // need to break the false dependency by JITing "extraneous" MOVs.
+    // More details here: https://gist.github.com/tycho/3b0abf6673b5f3065496f7ddd77ec0a0
+    // TODO: Check if other Qualcomm cores have this problem.
+    HostFeatures->ErrataNEPFalseDependency = true;
+  }
 }
 
 void FetchHostFeatures(FEX::CPUFeatures& Features, FEXCore::HostFeatures& HostFeatures, bool SupportsCacheMaintenanceOps, uint64_t CTR,
