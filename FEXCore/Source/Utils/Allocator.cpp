@@ -332,7 +332,23 @@ fextl::vector<MemoryRegion> StealMemoryRegion(uintptr_t Begin, uintptr_t End) {
   // Block remaining memory gaps
   bool SupportsDontDump = true;
   for (auto RegionIt = Regions.begin(); RegionIt != Regions.end(); ++RegionIt) {
-    auto Alloc = ::mmap(RegionIt->Ptr, RegionIt->Size, PROT_NONE, MAP_ANONYMOUS | MAP_NORESERVE | MAP_PRIVATE | MAP_FIXED_NOREPLACE, -1, 0);
+    void* Alloc {};
+    if (RegionIt->Ptr == nullptr) {
+      // Start of memory is special on Linux. Usually the first 16KB/32KB is reserved and can't be mapped.
+      // This is technically configurable, so walk upwards until it succeeds.
+      do {
+        Alloc = ::mmap(RegionIt->Ptr, RegionIt->Size, PROT_NONE, MAP_ANONYMOUS | MAP_NORESERVE | MAP_PRIVATE | MAP_FIXED_NOREPLACE, -1, 0);
+        if (Alloc != MAP_FAILED) {
+          break;
+        }
+
+        // Update the pointer and size and try again.
+        RegionIt->Size -= 4096;
+        RegionIt->Ptr = static_cast<uint8_t*>(RegionIt->Ptr) + 4096;
+      } while (RegionIt->Size);
+    } else {
+      Alloc = ::mmap(RegionIt->Ptr, RegionIt->Size, PROT_NONE, MAP_ANONYMOUS | MAP_NORESERVE | MAP_PRIVATE | MAP_FIXED_NOREPLACE, -1, 0);
+    }
 
     if (SupportsDontDump) {
       // Mark these regions as don't dump so that coredump doesn't try dumping large unmapped regions.
