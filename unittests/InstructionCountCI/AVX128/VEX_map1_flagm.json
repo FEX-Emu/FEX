@@ -10,7 +10,7 @@
       "SVE128",
       "SVE256"
     ],
-    "BinaryCacheVersion": 51
+    "BinaryCacheVersion": 52
   },
   "Instructions": {
     "vucomiss xmm0, xmm1": {

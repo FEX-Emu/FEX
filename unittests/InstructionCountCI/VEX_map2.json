@@ -15,7 +15,7 @@
       "DOTPROD",
       "SVE2_1"
     ],
-    "BinaryCacheVersion": 51
+    "BinaryCacheVersion": 52
   },
   "Instructions": {
     "vpshufb xmm0, xmm1, xmm2": {
@@ -5218,67 +5218,57 @@
       ]
     },
     "db 0xc4, 0xe2, 0xf1, 0xb4, 0xc2 ; {vex} vpmadd52luq xmm0, xmm1, xmm2": {
-      "ExpectedInstructionCount": 8,
+      "ExpectedInstructionCount": 5,
       "Comment": [
         "Map 2 0b01 0xb4 128-bit"
       ],
       "ExpectedArm64ASM": [
-        "mov w20, #0x10000",
-        "mov w21, #0x10000",
-        "str x21, [x28, #24]",
-        "mov w0, #0x401",
-        "str x0, [x28, #1296]",
-        "str x20, [x28, #1304]",
-        "ldr x0, [x28, #2808]",
-        "br x0"
+        "movi v2.16b, #0xff",
+        "ushr v2.2d, v2.2d, #12",
+        "mul z3.d, z17.d, z18.d",
+        "and v2.16b, v3.16b, v2.16b",
+        "add v16.2d, v16.2d, v2.2d"
       ]
     },
     "db 0xc4, 0xe2, 0xf5, 0xb4, 0xc2 ; {vex} vpmadd52luq ymm0, ymm1, ymm2": {
-      "ExpectedInstructionCount": 8,
+      "ExpectedInstructionCount": 5,
       "Comment": [
         "Map 2 0b01 0xb4 256-bit"
       ],
       "ExpectedArm64ASM": [
-        "mov w20, #0x10000",
-        "mov w21, #0x10000",
-        "str x21, [x28, #24]",
-        "mov w0, #0x401",
-        "str x0, [x28, #1296]",
-        "str x20, [x28, #1304]",
-        "ldr x0, [x28, #2808]",
-        "br x0"
+        "mov z2.b, #-1",
+        "lsr z2.d, z2.d, #12",
+        "mul z3.d, z17.d, z18.d",
+        "and z2.d, z3.d, z2.d",
+        "add z16.d, z16.d, z2.d"
       ]
     },
     "db 0xc4, 0xe2, 0xf1, 0xb5, 0xc2 ; {vex} vpmadd52huq xmm0, xmm1, xmm2": {
-      "ExpectedInstructionCount": 8,
+      "ExpectedInstructionCount": 6,
       "Comment": [
         "Map 2 0b01 0xb5 128-bit"
       ],
       "ExpectedArm64ASM": [
-        "mov w20, #0x10000",
-        "mov w21, #0x10000",
-        "str x21, [x28, #24]",
-        "mov w0, #0x401",
-        "str x0, [x28, #1296]",
-        "str x20, [x28, #1304]",
-        "ldr x0, [x28, #2808]",
-        "br x0"
+        "movi v2.16b, #0xff",
+        "ushr v2.2d, v2.2d, #12",
+        "shl v3.2d, v17.2d, #12",
+        "and v2.16b, v18.16b, v2.16b",
+        "umulh z2.d, p6/m, z2.d, z3.d",
+        "add v16.2d, v16.2d, v2.2d"
       ]
     },
     "db 0xc4, 0xe2, 0xf5, 0xb5, 0xc2 ; {vex} vpmadd52huq ymm0, ymm1, ymm2": {
-      "ExpectedInstructionCount": 8,
+      "ExpectedInstructionCount": 6,
       "Comment": [
         "Map 2 0b01 0xb5 256-bit"
       ],
       "ExpectedArm64ASM": [
-        "mov w20, #0x10000",
-        "mov w21, #0x10000",
-        "str x21, [x28, #24]",
-        "mov w0, #0x401",
-        "str x0, [x28, #1296]",
-        "str x20, [x28, #1304]",
-        "ldr x0, [x28, #2808]",
-        "br x0"
+        "mov z2.b, #-1",
+        "lsr z2.d, z2.d, #12",
+        "lsl z3.d, z17.d, #12",
+        "and z2.d, z18.d, z2.d",
+        "umulh z2.d, z3.d, z2.d",
+        "add z16.d, z16.d, z2.d"
       ]
     },
     "vfmaddsub231ps xmm0, xmm1, xmm2": {
