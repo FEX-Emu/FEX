@@ -685,6 +685,8 @@ public:
   void VPMULHWOp(OpcodeArgs, bool Signed);
   void VPMULLOp(OpcodeArgs, IR::OpSize ElementSize, bool Signed);
 
+  void VPMADD52xUQOp(OpcodeArgs, bool HighHalf);
+
   void VPSADBWOp(OpcodeArgs);
 
   void VPSHUFBOp(OpcodeArgs);
@@ -1070,6 +1072,8 @@ public:
   void AVX128_VPMULHRSW(OpcodeArgs);
 
   void AVX128_VPMULHW(OpcodeArgs, bool Signed);
+
+  void AVX128_VPMADD52xUQ(OpcodeArgs, bool HighHalf);
 
   void AVX128_InsertScalar_CVT_Float_To_Float(OpcodeArgs, IR::OpSize DstElementSize, IR::OpSize SrcElementSize);
 
@@ -1519,6 +1523,8 @@ private:
   Ref PMULHRSWOpImpl(OpSize Size, Ref Src1, Ref Src2);
 
   Ref PMULHWOpImpl(OpcodeArgs, bool Signed, Ref Src1, Ref Src2);
+
+  Ref VPMADD52xUQOpImpl(OpSize Size, bool HighHalf, Ref Acc, Ref Src1, Ref Src2);
 
   Ref PMULLOpImpl(OpSize Size, IR::OpSize ElementSize, bool Signed, Ref Src1, Ref Src2);
 

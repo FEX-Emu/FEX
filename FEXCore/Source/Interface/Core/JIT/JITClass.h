@@ -70,6 +70,10 @@ private:
   const bool HostSupportsRPRES {};
   const bool HostSupportsAFP {};
 
+  bool HostSupportsSVE() const {
+    return HostSupportsSVE128 || HostSupportsSVE256;
+  }
+
   struct RestartOptions {
     enum class Control : uint64_t {
       Incoming = 0,
