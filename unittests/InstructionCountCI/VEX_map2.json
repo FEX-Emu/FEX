@@ -5217,7 +5217,7 @@
         "mov z16.s, s2"
       ]
     },
-    "vpmadd52luq xmm0, xmm1, xmm2": {
+    "db 0xc4, 0xe2, 0xf1, 0xb4, 0xc2 ; {vex} vpmadd52luq xmm0, xmm1, xmm2": {
       "ExpectedInstructionCount": 8,
       "Comment": [
         "Map 2 0b01 0xb4 128-bit"
@@ -5233,7 +5233,7 @@
         "br x0"
       ]
     },
-    "vpmadd52luq ymm0, ymm1, ymm2": {
+    "db 0xc4, 0xe2, 0xf5, 0xb4, 0xc2 ; {vex} vpmadd52luq ymm0, ymm1, ymm2": {
       "ExpectedInstructionCount": 8,
       "Comment": [
         "Map 2 0b01 0xb4 256-bit"
@@ -5249,7 +5249,7 @@
         "br x0"
       ]
     },
-    "vpmadd52huq xmm0, xmm1, xmm2": {
+    "db 0xc4, 0xe2, 0xf1, 0xb5, 0xc2 ; {vex} vpmadd52huq xmm0, xmm1, xmm2": {
       "ExpectedInstructionCount": 8,
       "Comment": [
         "Map 2 0b01 0xb5 128-bit"
@@ -5265,7 +5265,7 @@
         "br x0"
       ]
     },
-    "vpmadd52huq ymm0, ymm1, ymm2": {
+    "db 0xc4, 0xe2, 0xf5, 0xb5, 0xc2 ; {vex} vpmadd52huq ymm0, ymm1, ymm2": {
       "ExpectedInstructionCount": 8,
       "Comment": [
         "Map 2 0b01 0xb5 256-bit"
