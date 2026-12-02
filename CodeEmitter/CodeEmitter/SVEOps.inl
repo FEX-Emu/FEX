@@ -143,9 +143,11 @@ public:
     SVEPermute(0b011, size, zm, zn, zd);
   }
   void trn1(SubRegSize size, ZRegister zd, ZRegister zn, ZRegister zm) {
+    LOGMAN_THROW_A_FMT(size != SubRegSize::i128Bit, "Can't use 128-bit size (vixl limitation)");
     SVEPermute(0b100, size, zm, zn, zd);
   }
   void trn2(SubRegSize size, ZRegister zd, ZRegister zn, ZRegister zm) {
+    LOGMAN_THROW_A_FMT(size != SubRegSize::i128Bit, "Can't use 128-bit size (vixl limitation)");
     SVEPermute(0b101, size, zm, zn, zd);
   }
 
@@ -3540,10 +3542,15 @@ private:
 
   // SVE permute vector elements
   void SVEPermute(uint32_t opc, SubRegSize size, ZRegister zm, ZRegister zn, ZRegister zd) {
-    LOGMAN_THROW_A_FMT(size != SubRegSize::i128Bit, "Can't use 128-bit size");
+    uint32_t Instr = 0b0000'0101'0010'0000'0000'0000'0000'0000;
 
-    uint32_t Instr = 0b0000'0101'0010'0000'0110'0000'0000'0000;
-    Instr |= FEXCore::ToUnderlying(size) << 22;
+    if (size == SubRegSize::i128Bit) {
+      Instr |= (1U << 23);
+    } else {
+      opc |= 0b11'000U;
+      Instr |= FEXCore::ToUnderlying(size) << 22;
+    }
+
     Instr |= zm.Idx() << 16;
     Instr |= opc << 10;
     Instr |= zn.Idx() << 5;
