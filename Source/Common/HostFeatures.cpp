@@ -398,7 +398,6 @@ static void OverrideFeatures(FEXCore::HostFeatures* Features, uint64_t ForceSVEW
   ENABLE_DISABLE_OPTION(SupportsTSOImm9, LRCPC2, LRCPC2);
   ENABLE_DISABLE_OPTION(SupportsCSSC, CSSC, CSSC);
   ENABLE_DISABLE_OPTION(SupportsPMULL_128Bit, PMULL128, PMULL128);
-  ENABLE_DISABLE_OPTION(SupportsRAND, RNG, RNG);
   ENABLE_DISABLE_OPTION(SupportsCLZERO, CLZERO, CLZERO);
   ENABLE_DISABLE_OPTION(SupportsAtomics, Atomics, ATOMICS);
   ENABLE_DISABLE_OPTION(SupportsFCMA, FCMA, FCMA);
@@ -418,6 +417,7 @@ static void OverrideFeatures(FEXCore::HostFeatures* Features, uint64_t ForceSVEW
   ENABLE_DISABLE_OPTION(SupportsCPUIndexInTPIDRRO, TPIDRRO, TPIDRRO);
   ENABLE_DISABLE_OPTION(SupportsSVE2_1, SVE2P1, SVE2P1);
   GET_SINGLE_OPTION(Crypto, CRYPTO);
+  GET_SINGLE_OPTION(RNG, RNG);
 
 #undef ENABLE_DISABLE_OPTION
 #undef GET_SINGLE_OPTION
@@ -434,6 +434,14 @@ static void OverrideFeatures(FEXCore::HostFeatures* Features, uint64_t ForceSVEW
     Features->SupportsSHA = false;
     Features->SupportsPMULL_128Bit = false;
     Features->SupportsAES256 = false;
+  }
+
+  if (EnableRNG) {
+    Features->SupportsRAND = true;
+  } else if (DisableRNG) {
+    Features->SupportsRAND = false;
+    // Also turn off the errata workaround.
+    Features->ErrataRNDRRSBroken = false;
   }
 
   ///< Only force enable SVE256 if SVE is already enabled and ForceSVEWidth is set to >= 256.
@@ -478,6 +486,7 @@ static void HandleErrata(FEXCore::HostFeatures* HostFeatures, uint64_t MIDR) {
     // This manifested itself on Linux when an x86 processor failed to guarantee forward progress and boot of services would infinite
     // loop. Just disable this extension if this CPU is detected.
     HostFeatures->SupportsRAND = false;
+    HostFeatures->ErrataRNDRRSBroken = true;
   }
 #endif
 
