@@ -261,26 +261,26 @@ private:
   };
 
   void RestoreFrame_x64(FEXCore::Core::InternalThreadState* Thread, ArchHelpers::Context::ContextBackup* Context,
-                        FEXCore::Core::CpuStateFrame* Frame, void* ucontext);
+                        FEXCore::Core::CpuStateFrame* Frame, void* ucontext, uint64_t* GuestSigMask);
   void RestoreFrame_ia32(FEXCore::Core::InternalThreadState* Thread, ArchHelpers::Context::ContextBackup* Context,
-                         FEXCore::Core::CpuStateFrame* Frame, void* ucontext);
+                         FEXCore::Core::CpuStateFrame* Frame, void* ucontext, uint64_t* GuestSigMask);
   void RestoreRTFrame_ia32(FEXCore::Core::InternalThreadState* Thread, ArchHelpers::Context::ContextBackup* Context,
-                           FEXCore::Core::CpuStateFrame* Frame, void* ucontext);
+                           FEXCore::Core::CpuStateFrame* Frame, void* ucontext, uint64_t* GuestSigMask);
 
   ///< Setup the signal frame for x64.
   uint64_t SetupFrame_x64(FEXCore::Core::InternalThreadState* Thread, ArchHelpers::Context::ContextBackup* ContextBackup,
-                          FEXCore::Core::CpuStateFrame* Frame, int Signal, siginfo_t* HostSigInfo, void* ucontext,
-                          GuestSigAction* GuestAction, stack_t* GuestStack, uint64_t NewGuestSP, const uint32_t eflags);
+                          FEXCore::Core::CpuStateFrame* Frame, int Signal, siginfo_t* HostSigInfo, void* ucontext, GuestSigAction* GuestAction,
+                          stack_t* GuestStack, uint64_t NewGuestSP, const uint32_t eflags, uint64_t GuestSigMask);
 
   ///< Setup the signal frame for a 32-bit signal without SA_SIGINFO.
   uint64_t SetupFrame_ia32(FEXCore::Core::InternalThreadState* Thread, ArchHelpers::Context::ContextBackup* ContextBackup,
-                           FEXCore::Core::CpuStateFrame* Frame, int Signal, siginfo_t* HostSigInfo, void* ucontext,
-                           GuestSigAction* GuestAction, stack_t* GuestStack, uint64_t NewGuestSP, const uint32_t eflags);
+                           FEXCore::Core::CpuStateFrame* Frame, int Signal, siginfo_t* HostSigInfo, void* ucontext, GuestSigAction* GuestAction,
+                           stack_t* GuestStack, uint64_t NewGuestSP, const uint32_t eflags, uint64_t GuestSigMask);
 
   ///< Setup the signal frame for a 32-bit signal with SA_SIGINFO.
   uint64_t SetupRTFrame_ia32(FEXCore::Core::InternalThreadState* Thread, ArchHelpers::Context::ContextBackup* ContextBackup,
-                             FEXCore::Core::CpuStateFrame* Frame, int Signal, siginfo_t* HostSigInfo, void* ucontext,
-                             GuestSigAction* GuestAction, stack_t* GuestStack, uint64_t NewGuestSP, const uint32_t eflags);
+                             FEXCore::Core::CpuStateFrame* Frame, int Signal, siginfo_t* HostSigInfo, void* ucontext, GuestSigAction* GuestAction,
+                             stack_t* GuestStack, uint64_t NewGuestSP, const uint32_t eflags, uint64_t GuestSigMask);
 
   enum class RestoreType {
     TYPE_REALTIME,    ///< Signal restore type is from a `realtime` signal.
