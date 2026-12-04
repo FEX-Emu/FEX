@@ -4,7 +4,8 @@
     "EnabledHostFeatures": [
       "SVE256",
       "SVE128",
-      "I8MM"
+      "I8MM",
+      "DOTPROD"
     ],
     "DisabledHostFeatures": [
       "AFP",
