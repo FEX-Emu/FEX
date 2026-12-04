@@ -908,6 +908,7 @@ public:
 
   void BreakOp(OpcodeArgs, FEXCore::IR::BreakDefinition BreakDefinition, Ref RelocatedPC = nullptr);
   void BreakpointOp(OpcodeArgs, uint32_t BP);
+  void EmitDivideErrorBranch(FEXCore::X86Tables::DecodedOp Op, Ref FaultCond);
   void UnimplementedOp(OpcodeArgs);
   void PermissionRestrictedOp(OpcodeArgs);
 
