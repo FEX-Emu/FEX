@@ -143,12 +143,12 @@ public:
     SVEPermute(0b011, size, zm, zn, zd);
   }
   void trn1(SubRegSize size, ZRegister zd, ZRegister zn, ZRegister zm) {
-    LOGMAN_THROW_A_FMT(size != SubRegSize::i128Bit, "Can't use 128-bit size (vixl limitation)");
-    SVEPermute(0b100, size, zm, zn, zd);
+    const auto opc = size == SubRegSize::i128Bit ? 0b110U : 0b100U;
+    SVEPermute(opc, size, zm, zn, zd);
   }
   void trn2(SubRegSize size, ZRegister zd, ZRegister zn, ZRegister zm) {
-    LOGMAN_THROW_A_FMT(size != SubRegSize::i128Bit, "Can't use 128-bit size (vixl limitation)");
-    SVEPermute(0b101, size, zm, zn, zd);
+    const auto opc = size == SubRegSize::i128Bit ? 0b111U : 0b101U;
+    SVEPermute(opc, size, zm, zn, zd);
   }
 
   // SVE integer compare with unsigned immediate
