@@ -361,17 +361,51 @@ inline constexpr uint32_t GenSystemReg = op0 << 19 | op1 << 16 | CRn << 12 | CRm
 
 // This `SystemRegister` enum is used for the mrs/msr instructions.
 enum class SystemRegister : uint32_t {
+
+  // ID registers accessible from EL0
   CTR_EL0 = GenSystemReg<0b11, 0b011, 0b0000, 0b0000, 0b001>,
   DCZID_EL0 = GenSystemReg<0b11, 0b011, 0b0000, 0b0000, 0b111>,
+  CNTFRQ_EL0 = GenSystemReg<0b11, 0b011, 0b1110, 0b0000, 0b000>,
+  GCSPR_EL0 = GenSystemReg<0b11, 0b011, 0b0010, 0b0101, 0b001>,
+
+  // Thread-local data and configuration registers
   TPIDR_EL0 = GenSystemReg<0b11, 0b011, 0b1101, 0b0000, 0b010>,
+  TPIDRRO_EL0 = GenSystemReg<0b11, 0b011, 0b1101, 0b0000, 0b011>,
+  TPIDR2_EL0 = GenSystemReg<0b11, 0b011, 0b1101, 0b0000, 0b101>,
+  TPIDR3_EL0 = GenSystemReg<0b11, 0b011, 0b1101, 0b0000, 0b000>,
+  TPCR0_EL0 = GenSystemReg<0b11, 0b011, 0b0010, 0b0010, 0b100>,
+  TPCR1_EL0 = GenSystemReg<0b11, 0b011, 0b0010, 0b0010, 0b101>,
+
+  // FEAT_RNG special registers
   RNDR = GenSystemReg<0b11, 0b011, 0b0010, 0b0100, 0b000>,
   RNDRRS = GenSystemReg<0b11, 0b011, 0b0010, 0b0100, 0b001>,
+
+  // Flags and FP special registers
   NZCV = GenSystemReg<0b11, 0b011, 0b0100, 0b0010, 0b000>,
   FPCR = GenSystemReg<0b11, 0b011, 0b0100, 0b0100, 0b000>,
-  TPIDRRO_EL0 = GenSystemReg<0b11, 0b011, 0b1101, 0b0000, 0b011>,
-  CNTFRQ_EL0 = GenSystemReg<0b11, 0b011, 0b1110, 0b0000, 0b000>,
+  FPSR = GenSystemReg<0b11, 0b011, 0b0100, 0b0100, 0b001>,
+  FPMR = GenSystemReg<0b11, 0b011, 0b0100, 0b0100, 0b010>,
+
+  // Counter-timer (physical)
+  CNTPCT_EL0 = GenSystemReg<0b11, 0b011, 0b1110, 0b0000, 0b001>,
+  CNTPCTSS_EL0 = GenSystemReg<0b11, 0b011, 0b1110, 0b0000, 0b101>,
+  CNTP_CTL_EL0 = GenSystemReg<0b11, 0b011, 0b1110, 0b0010, 0b001>,
+  CNTP_CVAL_EL0 = GenSystemReg<0b11, 0b011, 0b1110, 0b0010, 0b010>,
+  CNTP_TVAL_EL0 = GenSystemReg<0b11, 0b011, 0b1110, 0b0010, 0b000>,
+
+  // Counter-timer (virtual)
   CNTVCT_EL0 = GenSystemReg<0b11, 0b011, 0b1110, 0b0000, 0b010>,
   CNTVCTSS_EL0 = GenSystemReg<0b11, 0b011, 0b1110, 0b0000, 0b110>,
+  CNTV_CTL_EL0 = GenSystemReg<0b11, 0b011, 0b1110, 0b0011, 0b001>,
+  CNTV_CVAL_EL0 = GenSystemReg<0b11, 0b011, 0b1110, 0b0011, 0b010>,
+  CNTV_TVAL_EL0 = GenSystemReg<0b11, 0b011, 0b1110, 0b0011, 0b000>,
+
+  // Context-control and permissions registers with EL0 access
+  POR_EL0 = GenSystemReg<0b11, 0b011, 0b1010, 0b0010, 0b100>,
+  SCXTNUM_EL0 = GenSystemReg<0b11, 0b011, 0b1101, 0b0000, 0b111>,
+  TINDEX_EL0 = GenSystemReg<0b11, 0b011, 0b0100, 0b0000, 0b011>,
+
+  // Intentionally excluded: DAIF, AMU, (S)PMU, debug, SP
 };
 
 template<uint32_t op1, uint32_t CRm, uint32_t op2>

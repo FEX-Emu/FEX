@@ -1026,7 +1026,7 @@ static_assert(GitString.size() < 32);
 // Hypervisor CPUID information leaf
 FEXCore::CPUID::FunctionResults CPUIDEmu::Function_4000_0001h(uint32_t Leaf) const {
   FEXCore::CPUID::FunctionResults Res {};
-  constexpr uint32_t MaximumSubLeafNumber = 10;
+  constexpr uint32_t MaximumSubLeafNumber = 11;
   if (Leaf == 0) {
     // EAX[3:0] Is the host architecture that FEX is running under
 #ifdef ARCHITECTURE_x86_64
@@ -1076,8 +1076,12 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_4000_0001h(uint32_t Leaf) con
     memcpy(&Res.eax, &ARMRegisters.ZFR0, sizeof(uint64_t));
     memcpy(&Res.ecx, &ARMRegisters.SMFR0, sizeof(uint64_t));
   } else if (Leaf == 10) {
-    // CTR, Reserved
+    // CTR, FPFR0
     memcpy(&Res.eax, &ARMRegisters.CTR, sizeof(uint64_t));
+    memcpy(&Res.ecx, &ARMRegisters.FPFR0, sizeof(uint64_t));
+  } else if (Leaf == 11) {
+    // MMFR4, Reserved
+    memcpy(&Res.eax, &ARMRegisters.MMFR4, sizeof(uint64_t));
   }
 
   return Res;

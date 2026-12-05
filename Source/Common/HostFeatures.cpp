@@ -80,6 +80,7 @@ GetSysReg(MMFR1_EL1, ID_AA64MMFR1_EL1);
 GetSysReg(MMFR2_EL1, ID_AA64MMFR2_EL1);
 #ifndef _WIN32
 GetSysReg(MMFR3_EL1, s3_0_c0_c7_3); // Can't request by name
+GetSysReg(MMFR4_EL1, s3_0_c0_c7_4); // Can't request by name
 #endif
 
 GetSysReg(PFR0_EL1, ID_AA64PFR0_EL1);
@@ -87,11 +88,14 @@ GetSysReg(PFR1_EL1, ID_AA64PFR1_EL1);
 #ifndef _WIN32
 GetSysReg(PFR2_EL1, s3_0_c0_c4_2); // Can't request by name
 #endif
-GetSysReg(DCZID_EL0, DCZID_EL0);
 
+GetSysReg(DCZID_EL0, DCZID_EL0);
 GetSysReg(MIDR_EL1, MIDR_EL1);
 GetSysReg(ZFR0_EL1, s3_0_c0_c4_4);  // Can't request by name
 GetSysReg(SMFR0_EL1, s3_0_c0_c4_5); // Can't request by name
+#ifndef _WIN32
+GetSysReg(FPFR0_EL1, s3_0_c0_c4_7); // Can't request by name
+#endif
 
 class CPUFeaturesFromID final : public FEX::CPUFeatures {
 public:
@@ -113,6 +117,10 @@ public:
     if (FEX::LinuxVersion::CalculateHostKernelVersion() >= FEX::LinuxVersion::KernelVersion(6, 5)) {
       // Only exists in kernel 6.5 and newer.
       MMFR3.SetReg(Get_MMFR3_EL1());
+    }
+    if (false) {
+      // Isn't currently exposed by the Linux Kernel
+      MMFR4.SetReg(Get_MMFR4_EL1());
     }
 #endif
 
@@ -136,6 +144,14 @@ public:
       // Can only query if SME is supported.
       SMFR0.SetReg(Get_SMFR0_EL1());
     }
+
+#ifndef _WIN32
+    if (FEX::LinuxVersion::CalculateHostKernelVersion() >= FEX::LinuxVersion::KernelVersion(7, 3)) {
+      // Only exists in kernel 7.3 and newer.
+      FPFR0.SetReg(Get_FPFR0_EL1());
+    }
+#endif
+
     FillFeatureFlags();
 
     if (Supports(CPUFeatures::Feature::SVE2)) {
@@ -208,10 +224,14 @@ public:
         MMFR2.SetReg(ValueHex);
       } else if (Key == "mmfr3") {
         MMFR3.SetReg(ValueHex);
+      } else if (Key == "mmfr4") {
+        MMFR4.SetReg(ValueHex);
       } else if (Key == "zfr0") {
         ZFR0.SetReg(ValueHex);
       } else if (Key == "smfr0") {
         SMFR0.SetReg(ValueHex);
+      } else if (Key == "fpfr0") {
+        FPFR0.SetReg(ValueHex);
       } else if (Key == "dczid") {
         DCZID.SetReg(ValueHex);
       } else if (Key == "svevl") {
