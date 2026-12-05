@@ -77,9 +77,14 @@
 ### Sub-leaf 10: ECX == 0xA
 * ARM CPU feature registers #8
 * ebx:eax: CTR_EL0
+* edx:ecx: ID_AA64FPFR0_EL1
+
+### Sub-leaf 11: ECX == 0xB
+* ARM CPU feature registers #9
+* ebx:eax: ID_AA64MMFR4_EL1
 * edx:ecx: Reserved-As-Zero
 
-### Sub-Leaf 0000_000B - FFFF_FFFF: **Reserved**
+### Sub-Leaf 0000_000C - FFFF_FFFF: **Reserved**
 
 ## 4000_0002h - 4000_000Fh
 * **Reserved range**

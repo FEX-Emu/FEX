@@ -459,8 +459,10 @@ static void PrintIDRegInfo() {
   features += fmt::format("mmfr1=0x{:x},", Features.MMFR1.Get());
   features += fmt::format("mmfr2=0x{:x},", Features.MMFR2.Get());
   features += fmt::format("mmfr3=0x{:x},", Features.MMFR3.Get());
+  features += fmt::format("mmfr4=0x{:x},", Features.MMFR4.Get());
   features += fmt::format("zfr0=0x{:x},", Features.ZFR0.Get());
   features += fmt::format("smfr0=0x{:x},", Features.SMFR0.Get());
+  features += fmt::format("fpfr0=0x{:x},", Features.FPFR0.Get());
   features += fmt::format("dczid=0x{:x},", Features.DCZID.Get());
   features += fmt::format("svevl=0x{:x}", Features.SVEVL.Get());
   fprintf(stderr, "Features: '%s'\n", features.c_str());
