@@ -41,38 +41,38 @@
 
 ### Sub-leaf 3: ECX == 3
 * ARM CPU feature registers #1
-* ebx:eax: ISAR0_EL1
-* edx:ecx: ISAR1_EL1
+* ebx:eax: ID_AA64ISAR0_EL1
+* edx:ecx: ID_AA64ISAR1_EL1
 
 ### Sub-leaf 4: ECX == 4
 * ARM CPU feature registers #2
-* ebx:eax: ISAR2_EL1
-* edx:ecx: ISAR3_EL1
+* ebx:eax: ID_AA64ISAR2_EL1
+* edx:ecx: ID_AA64ISAR3_EL1
 
 ### Sub-leaf 5: ECX == 5
 * ARM CPU feature registers #3
-* ebx:eax: MMFR0_EL1
-* edx:ecx: MMFR1_EL1
+* ebx:eax: ID_AA64MMFR0_EL1
+* edx:ecx: ID_AA64MMFR1_EL1
 
 ### Sub-leaf 6: ECX == 6
 * ARM CPU feature registers #4
-* ebx:eax: MMFR2_EL1
-* edx:ecx: MMFR3_EL1
+* ebx:eax: ID_AA64MMFR2_EL1
+* edx:ecx: ID_AA64MMFR3_EL1
 
 ### Sub-leaf 7: ECX == 7
 * ARM CPU feature registers #5
-* ebx:eax: PFR0_EL1
-* edx:ecx: PFR1_EL1
+* ebx:eax: ID_AA64PFR0_EL1
+* edx:ecx: ID_AA64PFR1_EL1
 
 ### Sub-leaf 8: ECX == 8
 * ARM CPU feature registers #6
-* ebx:eax: PFR2_EL1
+* ebx:eax: ID_AA64PFR2_EL1
 * edx:ecx: DCZID_EL0
 
 ### Sub-leaf 9: ECX == 9
 * ARM CPU feature registers #7
-* ebx:eax: ZFR0_EL1
-* edx:ecx: SMFR0_EL1
+* ebx:eax: ID_AA64ZFR0_EL1
+* edx:ecx: ID_AA64SMFR0_EL1
 
 ### Sub-leaf 10: ECX == 0xA
 * ARM CPU feature registers #8
