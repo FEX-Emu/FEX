@@ -21,14 +21,16 @@ struct ARMFeatureRegisters {
   uint64_t MMFR1 {};
   uint64_t MMFR2 {};
   uint64_t MMFR3 {};
+  uint64_t MMFR4 {};
 
   uint64_t PFR0 {};
   uint64_t PFR1 {};
   uint64_t PFR2 {};
-  uint64_t DCZID {};
 
+  uint64_t DCZID {};
   uint64_t ZFR0 {};
   uint64_t SMFR0 {};
+  uint64_t FPFR0 {};
 
   uint64_t CTR {};
 };
