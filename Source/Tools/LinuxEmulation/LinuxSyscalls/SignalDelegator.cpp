@@ -75,6 +75,7 @@ void SynchronousExceptionHandler(FEXCore::Context::Context* CTX, FEXCore::Core::
   switch (Fault.Signal) {
   case FEXCore::Core::FAULT_SIGILL: asm volatile("hlt #0"); break;
   case FEXCore::Core::FAULT_SIGTRAP: asm volatile("brk #0"); break;
+  case FEXCore::Core::FAULT_SIGFPE:
   case FEXCore::Core::FAULT_SIGSEGV: asm volatile("mov x0, #0; ldr x0, [x0];" ::: "x0"); break;
   default: LogMan::Msg::AFmt("Unknown fault signal {}!", Fault.Signal);
   }
@@ -701,6 +702,11 @@ void SignalDelegator::HandleGuestSignal(FEX::HLE::ThreadStateObject* ThreadObjec
 
     // Postpone the remainder of signal handling logic until we process the SIGSEGV triggered by writing to InterruptFaultPage.
     return;
+  }
+
+  if (Thread->CurrentFrame->SynchronousFaultData.FaultToTopAndGeneratedException &&
+      Thread->CurrentFrame->SynchronousFaultData.Signal == FEXCore::Core::FAULT_SIGFPE) {
+    Signal = SIGFPE;
   }
 
   // Check for masked signals
