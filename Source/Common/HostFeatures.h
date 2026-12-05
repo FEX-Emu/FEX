@@ -151,14 +151,16 @@ public:
     MMFR1_EL1,
     MMFR2_EL1,
     MMFR3_EL1,
+    MMFR4_EL1,
 
     PFR0_EL1,
     PFR1_EL1,
     PFR2_EL1,
-    DCZID_EL0,
 
+    DCZID_EL0,
     ZFR0_EL1,
     SMFR0_EL1,
+    FPFR0_EL1,
 
     MIDR_EL1,
   };
@@ -428,9 +430,35 @@ public:
       D128_2 = 9 * 4,
       SNERR = 10 * 4,
       ANERR = 11 * 4,
+      CCONT = 12 * 4,
       SDERR = 13 * 4,
       ADERR = 14 * 4,
       SPEC_FPACC = 15 * 4,
+    };
+  };
+
+  class MMFR4Reg final : public FeatureReg {
+  public:
+    // No publically exposed fields in Linux (yet)
+
+  private:
+    enum Field {
+      PoPS = 0 * 4,
+      EIESB = 1 * 4,
+      ASID2 = 2 * 4,
+      HACDBS = 3 * 4,
+      FGWTE3 = 4 * 4,
+      NV_frac = 5 * 4,
+      E2H0 = 6 * 4,
+      RMEGDI = 7 * 4,
+      EAESR = 8 * 4,
+      E3DSE = 9 * 4,
+      TLBID = 10 * 4,
+      SRMASK = 11 * 4,
+      TPS = 12 * 4,
+      TEV = 13 * 4,
+      SCRX = 14 * 4,
+      MTEFGT = 15 * 4,
     };
   };
 
@@ -649,7 +677,11 @@ public:
   };
 
   class SMFR0Reg final : public FeatureReg {};
+
+  class FPFR0Reg final : public FeatureReg {};
+
   class SVEVLReg final : public FeatureReg {};
+
 #undef FIELD_FETCHER
 
   ISAR0Reg ISAR0;
@@ -661,14 +693,16 @@ public:
   MMFR1Reg MMFR1;
   MMFR2Reg MMFR2;
   MMFR3Reg MMFR3;
+  MMFR4Reg MMFR4;
 
   PFR0Reg PFR0;
   PFR1Reg PFR1;
   PFR2Reg PFR2;
-  DCZIDReg DCZID;
 
+  DCZIDReg DCZID;
   ZFR0Reg ZFR0;
   SMFR0Reg SMFR0;
+  FPFR0Reg FPFR0;
 
   MIDRReg MIDR;
   SVEVLReg SVEVL;
@@ -712,14 +746,16 @@ public:
       .MMFR1 = MMFR1.Get(),
       .MMFR2 = MMFR2.Get(),
       .MMFR3 = MMFR3.Get(),
+      .MMFR4 = MMFR4.Get(),
 
       .PFR0 = PFR0.Get(),
       .PFR1 = PFR1.Get(),
       .PFR2 = PFR2.Get(),
-      .DCZID = DCZID.Get(),
 
+      .DCZID = DCZID.Get(),
       .ZFR0 = ZFR0.Get(),
       .SMFR0 = SMFR0.Get(),
+      .FPFR0 = FPFR0.Get(),
 
       .CTR = CTR,
     };
