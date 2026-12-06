@@ -360,14 +360,22 @@ void FEX::CPUFeatures::FillFeatureFlags() {
   if (Supports(Feature::SVE)) {
     ENABLE_FEATURE_IF(ZFR0, SVE2);
     ENABLE_FEATURE_IF(ZFR0, SVE2_1);
+    ENABLE_FEATURE_IF(ZFR0, SVE2_2);
+    ENABLE_FEATURE_IF(ZFR0, SVE2_3);
     ENABLE_FEATURE_IF(ZFR0, SVE_AES);
     ENABLE_FEATURE_IF(ZFR0, SVE_PMULL128);
+    ENABLE_FEATURE_IF(ZFR0, SVE_AES2);
+    ENABLE_FEATURE_IF(ZFR0, SVE_PERM256);
     ENABLE_FEATURE_IF(ZFR0, SVE_BitPerm);
     ENABLE_FEATURE_IF(ZFR0, SVE_BF16);
+    ENABLE_FEATURE_IF(ZFR0, SVE_EBF16);
     ENABLE_FEATURE_IF(ZFR0, SVE_B16B16);
+    ENABLE_FEATURE_IF(ZFR0, SVE_BFSCALE);
+    ENABLE_FEATURE_IF(ZFR0, SVE_B16MM);
     ENABLE_FEATURE_IF(ZFR0, SVE_SHA3);
     ENABLE_FEATURE_IF(ZFR0, SVE_SM4);
     ENABLE_FEATURE_IF(ZFR0, SVE_I8MM);
+    ENABLE_FEATURE_IF(ZFR0, SVE_F16F32MM);
     ENABLE_FEATURE_IF(ZFR0, SVE_F32MM);
     ENABLE_FEATURE_IF(ZFR0, SVE_F64MM);
   }
@@ -691,12 +699,18 @@ FEX::CPUFeatures FetchCPUFeatures() {
 #if defined(ARCHITECTURE_x86_64) || defined(VIXL_SIMULATOR)
     Features = CPUFeaturesAll {};
 
-    // Vixl simulator doesn't support AFP.
+    // Remove features unsupported by vixl.
     Features.RemoveFeature(CPUFeatures::Feature::AFP);
-    // Vixl simulator doesn't support RPRES.
     Features.RemoveFeature(CPUFeatures::Feature::RPRES);
-    // Vixl simulator doesn't support SVE2.1.
     Features.RemoveFeature(CPUFeatures::Feature::SVE2_1);
+    Features.RemoveFeature(CPUFeatures::Feature::SVE2_2);
+    Features.RemoveFeature(CPUFeatures::Feature::SVE2_3);
+    Features.RemoveFeature(CPUFeatures::Feature::SVE_AES2);
+    Features.RemoveFeature(CPUFeatures::Feature::SVE_B16B16);
+    Features.RemoveFeature(CPUFeatures::Feature::SVE_BFSCALE);
+    Features.RemoveFeature(CPUFeatures::Feature::SVE_B16MM);
+    Features.RemoveFeature(CPUFeatures::Feature::SVE_PERM256);
+    Features.RemoveFeature(CPUFeatures::Feature::SVE_F16F32MM);
 #else
     Features = GetCPUFeaturesFromIDRegisters();
 #endif

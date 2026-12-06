@@ -90,14 +90,22 @@ public:
     // ZFR0
     SVE2,
     SVE2_1,
+    SVE2_2,
+    SVE2_3,
     SVE_AES,
     SVE_PMULL128,
+    SVE_AES2,
+    SVE_PERM256,
     SVE_BitPerm,
     SVE_BF16,
+    SVE_EBF16,
     SVE_B16B16,
+    SVE_BFSCALE,
+    SVE_B16MM,
     SVE_SHA3,
     SVE_SM4,
     SVE_I8MM,
+    SVE_F16F32MM,
     SVE_F32MM,
     SVE_F64MM,
     // MMFR1
@@ -634,22 +642,31 @@ public:
   public:
     FIELD_FETCHER(SVE2, SVEver, 0b0001);
     FIELD_FETCHER(SVE2_1, SVEver, 0b0010);
+    FIELD_FETCHER(SVE2_2, SVEver, 0b0011);
+    FIELD_FETCHER(SVE2_3, SVEver, 0b0100);
 
     FIELD_FETCHER(SVE_AES, AES, 0b0001);
     FIELD_FETCHER(SVE_PMULL128, AES, 0b0010);
+    FIELD_FETCHER(SVE_AES2, AES, 0b0011);
+
+    FIELD_FETCHER(SVE_PERM256, EltPerm, 0b0010);
 
     FIELD_FETCHER(SVE_BitPerm, BitPerm, 0b0001);
 
     FIELD_FETCHER(SVE_BF16, BF16, 0b0001);
-    FIELD_FETCHER(SME_F64F64, BF16, 0b0010);
+    FIELD_FETCHER(SVE_EBF16, BF16, 0b0010);
 
-    FIELD_FETCHER(SVE_B16B16, B16B16, 0b0010);
+    FIELD_FETCHER(SVE_B16B16, B16B16, 0b0001);
+    FIELD_FETCHER(SVE_BFSCALE, B16B16, 0b0010);
+    FIELD_FETCHER(SVE_B16MM, B16B16, 0b0011);
 
     FIELD_FETCHER(SVE_SHA3, SHA3, 0b0001);
 
     FIELD_FETCHER(SVE_SM4, SM4, 0b0001);
 
     FIELD_FETCHER(SVE_I8MM, I8MM, 0b0001);
+
+    FIELD_FETCHER(SVE_F16F32MM, F16MM, 0b0001);
 
     FIELD_FETCHER(SVE_F32MM, F32MM, 0b0001);
 
@@ -660,7 +677,7 @@ public:
       SVEver = 0 * 4,
       AES = 1 * 4,
       RES0 = 2 * 4,
-      RES1 = 3 * 4,
+      EltPerm = 3 * 4,
       BitPerm = 4 * 4,
       BF16 = 5 * 4,
       B16B16 = 6 * 4,
@@ -669,7 +686,7 @@ public:
       RES3 = 9 * 4,
       SM4 = 10 * 4,
       I8MM = 11 * 4,
-      RES4 = 12 * 4,
+      F16MM = 12 * 4,
       F32MM = 13 * 4,
       F64MM = 14 * 4,
       RES5 = 15 * 4,
