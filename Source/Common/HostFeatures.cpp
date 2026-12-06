@@ -300,12 +300,13 @@ void FEX::CPUFeatures::FillFeatureFlags() {
   ENABLE_FEATURE_IF(ISAR1, SPECRES);
   ENABLE_FEATURE_IF(ISAR1, SPECRES2);
   ENABLE_FEATURE_IF(ISAR1, BF16);
-  ENABLE_FEATURE_IF(ISAR1, SME_F64F64);
+  ENABLE_FEATURE_IF(ISAR1, EBF16);
   ENABLE_FEATURE_IF(ISAR1, I8MM);
   ENABLE_FEATURE_IF(ISAR1, XS);
   ENABLE_FEATURE_IF(ISAR1, LS64);
   ENABLE_FEATURE_IF(ISAR1, LS64_V);
   ENABLE_FEATURE_IF(ISAR1, LS64_ACCDATA);
+  ENABLE_FEATURE_IF(ISAR1, LS64WB);
 
   // ISAR2
   ENABLE_FEATURE_IF(ISAR2, WFxt);
@@ -317,8 +318,11 @@ void FEX::CPUFeatures::FillFeatureFlags() {
   ENABLE_FEATURE_IF(ISAR2, SYSREG128);
   ENABLE_FEATURE_IF(ISAR2, SYSINSTR128);
   ENABLE_FEATURE_IF(ISAR2, PRFMSLC);
+  ENABLE_FEATURE_IF(ISAR2, PCDPHINT);
   ENABLE_FEATURE_IF(ISAR2, RPRFM);
   ENABLE_FEATURE_IF(ISAR2, CSSC);
+  ENABLE_FEATURE_IF(ISAR2, CMPBR);
+  ENABLE_FEATURE_IF(ISAR2, LUT);
 
   // PFR0
   ENABLE_FEATURE_IF(PFR0, FP);
@@ -700,6 +704,13 @@ FEX::CPUFeatures FetchCPUFeatures() {
     Features = CPUFeaturesAll {};
 
     // Remove features unsupported by vixl.
+
+    // ISAR2
+    Features.RemoveFeature(CPUFeatures::Feature::PCDPHINT);
+    Features.RemoveFeature(CPUFeatures::Feature::CMPBR);
+    Features.RemoveFeature(CPUFeatures::Feature::LUT);
+
+    // ZFR0
     Features.RemoveFeature(CPUFeatures::Feature::AFP);
     Features.RemoveFeature(CPUFeatures::Feature::RPRES);
     Features.RemoveFeature(CPUFeatures::Feature::SVE2_1);

@@ -23,6 +23,9 @@ public:
     uint64_t GetField(uint64_t Offset) const {
       return (Reg >> Offset) & 0b1111;
     }
+    bool GetFlag(uint64_t Offset) const {
+      return ((Reg >> Offset) & 1) != 0;
+    }
     uint64_t Reg {};
   };
 
@@ -77,12 +80,13 @@ public:
     SPECRES,
     SPECRES2,
     BF16,
-    SME_F64F64,
+    EBF16,
     I8MM,
     XS,
     LS64,
     LS64_V,
     LS64_ACCDATA,
+    LS64WB,
     // MMFR0
     ECV,
     // MMFR2
@@ -108,6 +112,26 @@ public:
     SVE_F16F32MM,
     SVE_F32MM,
     SVE_F64MM,
+    // SMFR0
+    SME_MOP4,
+    SME_TMOP,
+    SSVE_FEXPA,
+    SSVE_AES,
+    SSVE_BitPerm,
+    SSVE_FP8DOT2,
+    SSVE_FP8DOT4,
+    SSVE_FP8FMA,
+    SME_F8F32,
+    SME_F8F16,
+    SME_F16F16,
+    SME_B16B16,
+    SME_F64F64,
+    SME_I16I64,
+    SME2_0,
+    SME2_1,
+    SME2_2,
+    SME_LUTv2,
+    SME_FA64,
     // MMFR1
     AFP,
     // MMFR3
@@ -122,8 +146,11 @@ public:
     SYSREG128,
     SYSINSTR128,
     PRFMSLC,
+    PCDPHINT,
     RPRFM,
     CSSC,
+    CMPBR,
+    LUT,
     // Max indicator
     MAX,
   };
@@ -176,6 +203,11 @@ public:
 #define FIELD_FETCHER(feature, field, minimum_field) \
   bool Supports##feature() const {                   \
     return GetField(field) >= minimum_field;         \
+  }
+
+#define FLAG_FETCHER(feature, flag) \
+  bool Supports##feature() const {  \
+    return GetFlag(flag);           \
   }
 
   class ISAR0Reg final : public FeatureReg {
@@ -261,7 +293,7 @@ public:
     FIELD_FETCHER(SPECRES2, SPECRES, 0b0010);
 
     FIELD_FETCHER(BF16, BF16, 0b0001);
-    FIELD_FETCHER(SME_F64F64, BF16, 0b0010);
+    FIELD_FETCHER(EBF16, BF16, 0b0010);
 
     FIELD_FETCHER(DGH, DGH, 0b0001);
 
@@ -272,6 +304,7 @@ public:
     FIELD_FETCHER(LS64, LS64, 0b0001);
     FIELD_FETCHER(LS64_V, LS64, 0b0010);
     FIELD_FETCHER(LS64_ACCDATA, LS64, 0b0011);
+    FIELD_FETCHER(LS64WB, LS64, 0b0100);
 
   private:
     enum Field {
@@ -318,9 +351,14 @@ public:
 
     FIELD_FETCHER(PRFMSLC, PRFMSLC, 0b0001);
 
+    FIELD_FETCHER(PCDPHINT, PCDPHINT, 0b0001);
+
     FIELD_FETCHER(RPRFM, RPRFM, 0b0001);
 
+    FIELD_FETCHER(LUT, LUT, 0b0001);
+
     FIELD_FETCHER(CSSC, CSSC, 0b0001);
+    FIELD_FETCHER(CMPBR, CSSC, 0b0010);
 
   private:
     enum Field {
@@ -335,10 +373,10 @@ public:
       SYSREG_128 = 8 * 4,
       SYSINSTR_128 = 9 * 4,
       PRFMSLC = 10 * 4,
-      RES0 = 11 * 4,
+      PCDPHINT = 11 * 4,
       RPRFM = 12 * 4,
       CSSC = 13 * 4,
-      RES1 = 14 * 4,
+      LUT = 14 * 4,
       ATS1A = 15 * 4,
     };
   };
@@ -693,13 +731,57 @@ public:
     };
   };
 
-  class SMFR0Reg final : public FeatureReg {};
+  class SMFR0Reg final : public FeatureReg {
+  public:
+    FLAG_FETCHER(SME_MOP4, SMOP4);
+    FLAG_FETCHER(SME_TMOP, STMOP);
+    FLAG_FETCHER(SSVE_FEXPA, SFEXPA);
+    FLAG_FETCHER(SSVE_AES, AES);
+    FLAG_FETCHER(SSVE_BitPerm, SBitPerm);
+    FLAG_FETCHER(SSVE_FP8DOT2, SF8DP2);
+    FLAG_FETCHER(SSVE_FP8DOT4, SF8DP4);
+    FLAG_FETCHER(SSVE_FP8FMA, SF8FMA);
+    FLAG_FETCHER(SME_F8F32, F8F32);
+    FLAG_FETCHER(SME_F8F16, F8F16);
+    FLAG_FETCHER(SME_F16F16, F16F16);
+    FLAG_FETCHER(SME_B16B16, B16B16);
+    FLAG_FETCHER(SME_F64F64, F64F64);
+    FIELD_FETCHER(SME_I16I64, I16I64, 0b1111);
+    FIELD_FETCHER(SME, SMEVer, 0b0000);
+    FIELD_FETCHER(SME2_0, SMEVer, 0b0001);
+    FIELD_FETCHER(SME2_1, SMEVer, 0b0010);
+    FIELD_FETCHER(SME2_2, SMEVer, 0b0011);
+    FLAG_FETCHER(SME_LUTv2, LUTv2);
+    FLAG_FETCHER(SME_FA64, FA64);
+
+  private:
+    enum Field {
+      SMOP4 = 0,
+      STMOP = 16,
+      SFEXPA = 23,
+      AES = 24,
+      SBitPerm = 25,
+      SF8DP2 = 28,
+      SF8DP4 = 29,
+      SF8FMA = 30,
+      F8F32 = 40,
+      F8F16 = 41,
+      F16F16 = 42,
+      B16B16 = 43,
+      F64F64 = 48,
+      I16I64 = 52,
+      SMEVer = 56,
+      LUTv2 = 60,
+      FA64 = 63,
+    };
+  };
 
   class FPFR0Reg final : public FeatureReg {};
 
   class SVEVLReg final : public FeatureReg {};
 
 #undef FIELD_FETCHER
+#undef FLAG_FETCHER
 
   ISAR0Reg ISAR0;
   ISAR1Reg ISAR1;
