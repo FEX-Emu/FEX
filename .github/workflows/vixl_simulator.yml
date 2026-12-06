@@ -21,7 +21,7 @@ jobs:
     strategy:
       matrix:
         # Only the x86-64 and armv9.0 runners are fast enough to run this
-        arch: [[self-hosted, x64], [self-hosted, ARMv8.4], [self-hosted, ARMv9.0]]
+        arch: [[self-hosted, x64], [self-hosted, ARMv9.0]]
       fail-fast: false
 
     steps:
