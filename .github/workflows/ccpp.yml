@@ -20,7 +20,7 @@ jobs:
     runs-on: ${{ matrix.arch }}
     strategy:
       matrix:
-        arch: [[self-hosted, ARMv8.0], [self-hosted, ARMv8.2], [self-hosted, ARMv9.0]]
+        arch: [[self-hosted, ARMv9.0, oversubscribed]]
       fail-fast: false
 
     steps:
@@ -28,6 +28,18 @@ jobs:
       with:
         fetch-depth: '0'
         fetch-tags: 'true'
+
+    - name: Check oversubscription
+      run: |
+        if [ "$OVERSUBSCRIBED" = "1" ]; then
+          echo "oversubscribed=1" >> $GITHUB_ENV
+        else
+          echo "oversubscribed=0" >> $GITHUB_ENV
+        fi
+
+    - name: Check label
+      if: env.oversubscribed == '1'
+      run: /home/buildbot/.local/bin/ci_job_queue_client -scan_for_parent_by_name 'Runner.Worker' -process_name 'FEX- build_plus_test'
 
     - name: Set runner info
       run: |
