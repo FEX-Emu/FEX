@@ -209,6 +209,11 @@ namespace DiskCache {
       return Validation;
     }
 
+#ifndef _WIN32
+    void LockBeforeFork(FEXCore::Core::InternalThreadState* Thread);
+    void UnlockAfterFork(FEXCore::Core::InternalThreadState* Thread, bool Child);
+#endif
+
   private:
     bool OpenCacheDB(const fextl::string& CacheDBName, bool ReadOnly);
     uint64_t MakeLookupKey(Core::InternalThreadState* Thread, const uint64_t ModuleOffset, bool Writable, bool MonoBackpatcher);
