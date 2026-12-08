@@ -572,6 +572,9 @@ public:
   // ADX Ops
   void ADXOp(OpcodeArgs);
 
+  // CMPCCXADD Ops
+  void CMPccXADDOp(OpcodeArgs, uint8_t CCCode);
+
   // AVX Ops
   void AVXVectorXOROp(OpcodeArgs);
 
