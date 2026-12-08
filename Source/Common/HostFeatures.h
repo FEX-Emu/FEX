@@ -456,6 +456,24 @@ public:
 
   class MMFR0Reg final : public FeatureReg {
   public:
+    FIELD_FETCHER(LPA, PARange, 0b0110);
+    FIELD_FETCHER(D128, PARange, 0b0111);
+
+    FIELD_FETCHER(ASID16, ASIDBits, 0b0010);
+
+    FIELD_FETCHER(MixedEnd, BigEnd, 0b0010);
+
+    // Ignoring SNSMem
+
+    FIELD_FETCHER(MixedEndEL0, BigEndEL0, 0b0010);
+
+    // Ignoring TGran{16,64,4}{,_2}
+
+    FIELD_FETCHER(ExS, ExS, 0b0001);
+
+    FIELD_FETCHER(FGT, FGT, 0b0001);
+    FIELD_FETCHER(FGT2, FGT, 0b0010);
+
     FIELD_FETCHER(ECV, ECV, 0b0001);
     FIELD_FETCHER(ECV_POFF, ECV, 0b0010);
 
@@ -482,7 +500,46 @@ public:
 
   class MMFR1Reg final : public FeatureReg {
   public:
+    FIELD_FETCHER(HAF, HAFDBS, 0b0001);
+    FIELD_FETCHER(HAFDBS, HAFDBS, 0b0010);
+    FIELD_FETCHER(HAFT, HAFDBS, 0b0011);
+    FIELD_FETCHER(HDBSS, HAFDBS, 0b0100);
+
+    FIELD_FETCHER(VMID16, VMIDBits, 0b0010);
+
+    FIELD_FETCHER(VHE, VH, 0b0001);
+
+    FIELD_FETCHER(HPDS, HPDS, 0b0001);
+    FIELD_FETCHER(HPDS2, HPDS, 0b0010);
+
+    FIELD_FETCHER(LOR, LO, 0b0001);
+
+    FIELD_FETCHER(PAN, PAN, 0b0001);
+    FIELD_FETCHER(PAN2, PAN, 0b0010);
+    FIELD_FETCHER(PAN3, PAN, 0b0011);
+
+    FIELD_FETCHER(SpecSEI, SpecSEI, 0b0001);
+
+    FIELD_FETCHER(XNX, XNX, 0b0001);
+
+    FIELD_FETCHER(TWED, TWED, 0b0001);
+
+    // Original FEAT_ETS (0b0001) was removed.
+    FIELD_FETCHER(ETS2, ETS, 0b0010);
+    FIELD_FETCHER(ETS3, ETS, 0b0011);
+    FIELD_FETCHER(ETS4, PAN, 0b0100);
+
+    FIELD_FETCHER(HCX, HCX, 0b0001);
+
     FIELD_FETCHER(AFP, AFP, 0b0001);
+
+    FIELD_FETCHER(nTLBPA, nTLBPA, 0b0001);
+
+    FIELD_FETCHER(TIDCP1, TIDCP1, 0b0001);
+
+    FIELD_FETCHER(CMOW, CMOW, 0b0001);
+
+    FIELD_FETCHER(ECBHB, ECBHB, 0b0001);
 
   private:
     enum Field {
@@ -507,7 +564,44 @@ public:
 
   class MMFR2Reg final : public FeatureReg {
   public:
+    FIELD_FETCHER(TTCNP, CnP, 0b0001);
+
+    FIELD_FETCHER(UAO, UAO, 0b0001);
+
+    FIELD_FETCHER(LSMAOC, LSM, 0b0001);
+
+    FIELD_FETCHER(IESB, IESB, 0b0001);
+    FIELD_FETCHER(IESBv1p1, IESB, 0b0010);
+
+    FIELD_FETCHER(LVA, VARange, 0b0001);
+    FIELD_FETCHER(LVA3, VARange, 0b0010);
+
+    FIELD_FETCHER(CCIDX, CCIDX, 0b0001);
+
+    FIELD_FETCHER(NV, NV, 0b0001);
+    FIELD_FETCHER(NV2, NV, 0b0010);
+
+    FIELD_FETCHER(TTST, ST, 0b0001);
+
     FIELD_FETCHER(LSE2, AT, 0b0001);
+
+    FIELD_FETCHER(IDST, IDS, 0b0001);
+    FIELD_FETCHER(IDTE3, IDS, 0b0010);
+
+    FIELD_FETCHER(S2FWB, FWB, 0b0001);
+
+    FIELD_FETCHER(HCRMAC, HCRMAC, 0b0001);
+
+    FIELD_FETCHER(TTL, TTL, 0b0001);
+
+    FIELD_FETCHER(BBML1, BBM, 0b0001);
+    FIELD_FETCHER(BBML2, BBM, 0b0010);
+    FIELD_FETCHER(BBML3, BBM, 0b0011);
+
+    FIELD_FETCHER(EVT, EVT, 0b0001);
+    FIELD_FETCHER(EVT2, EVT, 0b0010);
+
+    FIELD_FETCHER(E0PD, E0PD, 0b0001);
 
   private:
     enum Field {
@@ -532,10 +626,30 @@ public:
 
   class MMFR3Reg final : public FeatureReg {
   public:
+    FIELD_FETCHER(TCR2, TCRX, 0b0001);
+
+    FIELD_FETCHER(SCTLR2, SCTLRX, 0b0001);
+
+    FIELD_FETCHER(S1PIE, S1PIE, 0b0001);
+
+    FIELD_FETCHER(S2PIE, S2PIE, 0b0001);
+
     FIELD_FETCHER(S1POE, S1POE, 0b0001);
     FIELD_FETCHER(S1POE2, S1POE, 0b0010);
 
+    FIELD_FETCHER(S2POE, S2POE, 0b0001);
+
     FIELD_FETCHER(AIE, AIE, 0b0001);
+
+    FIELD_FETCHER(MEC, MEC, 0b0001);
+
+    // Ignoring D128{,_2}
+
+    // Ignoring {S,A}NERR
+
+    FIELD_FETCHER(CCONT, CCONT, 0b0001);
+
+    // Ignoring {S,A}DERR
 
     FIELD_FETCHER(Spec_FPACC, Spec_FPACC, 0b0001);
 
@@ -564,12 +678,38 @@ public:
   public:
     FIELD_FETCHER(PoPS, PoPS, 0b0001);
 
+    // Ignoring EIESB
+
+    FIELD_FETCHER(ASID2, ASID2, 0b0001);
+
+    FIELD_FETCHER(HACDBS, HACDBS, 0b0001);
+
+    FIELD_FETCHER(NV2p1, NV_frac, 0b0010);
+    FIELD_FETCHER(NV3, NV_frac, 0b0011);
+
+    bool SupportsE2H0() const {
+      return GetField(E2H0) == 0b0000;
+    }
+
+    FIELD_FETCHER(RME_GDI, RMEGDI, 0b0001);
+
+    FIELD_FETCHER(EAESR, EAESR, 0b0001);
+
+    FIELD_FETCHER(E3DSE, E3DSE, 0b0001);
+
     FIELD_FETCHER(TLBID, TLBID, 0b0001);
+
+    FIELD_FETCHER(SRMASK, SRMASK, 0b0001);
+    FIELD_FETCHER(SRMASK2, SRMASK, 0b0010);
 
     FIELD_FETCHER(TPS, TPS, 0b0001);
     FIELD_FETCHER(TPSP, TPS, 0b0010);
 
     FIELD_FETCHER(TEV, TEV, 0b0001);
+
+    FIELD_FETCHER(SCR2, SCRX, 0b0001);
+
+    FIELD_FETCHER(MTEFGT, MTEFGT, 0b0001);
 
   private:
     enum Field {
@@ -900,6 +1040,7 @@ public:
   class SMFR0Reg final : public FeatureReg {
   public:
     FLAG_FETCHER(SME_MOP4, SMOP4);
+    FLAG_FETCHER(SME_F16F8F16, F16F8F16);
     FLAG_FETCHER(SME_TMOP, STMOP);
     FLAG_FETCHER(SSVE_FEXPA, SFEXPA);
     FLAG_FETCHER(SSVE_AES, AES);
@@ -925,6 +1066,7 @@ public:
   private:
     enum Field {
       SMOP4 = 0,
+      F16F8F16 = 10,
       STMOP = 16,
       SFEXPA = 23,
       AES = 24,
@@ -932,13 +1074,19 @@ public:
       SF8DP2 = 28,
       SF8DP4 = 29,
       SF8FMA = 30,
+      F32F32 = 32,
+      BI32I32 = 33,
+      B16F32 = 34,
+      F16F32 = 35,
+      I8I32 = 36, // 4-bit field
       F8F32 = 40,
       F8F16 = 41,
       F16F16 = 42,
       B16B16 = 43,
+      I16I32 = 44, // 4-bit field
       F64F64 = 48,
-      I16I64 = 52,
-      SMEVer = 56,
+      I16I64 = 52, // 4-bit field
+      SMEVer = 56, // 4-bit field
       LUTv2 = 60,
       LUT6 = 61,
       FA64 = 63,
