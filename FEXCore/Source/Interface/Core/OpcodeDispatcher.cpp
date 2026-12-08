@@ -4087,6 +4087,10 @@ void OpDispatchBuilder::CMPXCHGPairOp(OpcodeArgs) {
   UpdateIfNotZF(X86State::REG_RDX, Result_Upper);
 }
 
+void OpDispatchBuilder::CMPccXADDOp(OpcodeArgs, uint8_t CCCode) {
+  UnimplementedOp(Op); // TODO
+}
+
 void OpDispatchBuilder::CreateJumpBlocks(const fextl::vector<FEXCore::Frontend::Decoder::DecodedBlocks>* Blocks) {
   Ref PrevCodeBlock {};
   for (auto& Target : *Blocks) {
