@@ -1,0 +1,10 @@
+{
+  "Comment": [
+    "The launcher FeralCefSubprocess is a CEF subprocess. It has an assert early in startup",
+    "that checks for the number of threads in the process. If greater than 1, it will assert and crash.",
+    "To workaround, just disable the disk cache thread." 
+  ],
+  "Config": {
+    "DiskCache": "0"
+  }
+}
