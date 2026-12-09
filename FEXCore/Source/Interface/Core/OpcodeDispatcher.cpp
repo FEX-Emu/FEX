@@ -4087,8 +4087,22 @@ void OpDispatchBuilder::CMPXCHGPairOp(OpcodeArgs) {
   UpdateIfNotZF(X86State::REG_RDX, Result_Upper);
 }
 
-void OpDispatchBuilder::CMPccXADDOp(OpcodeArgs, uint8_t CCCode) {
-  UnimplementedOp(Op); // TODO
+void OpDispatchBuilder::CMPccXADDOp(OpcodeArgs, uint8_t CondCode) {
+  auto Addr = MakeSegmentAddress(Op, Op->Dest);
+  auto Threshold = LoadSourceGPR(Op, Op->Src[1], Op->Flags);
+  auto Addend = LoadSourceGPR(Op, Op->Src[0], Op->Flags);
+
+  Ref Result;
+  if (auto Cond = DecodeNZCVCondition(CondCode); Cond) {
+    Result = _AtomicFetchCmpCondAdd(OpSizeFromSrc(Op), *Cond, Addr, Threshold, Addend);
+  } else {
+    const bool Inverted = !ParityJumpIsJP(CondCode);
+    Result = _AtomicFetchParityCondAdd(OpSizeFromSrc(Op), Inverted, Addr, Threshold, Addend);
+  }
+  StoreResultGPR_WithOpSize(Op, Op->Src[1], Result, OpSizeFromSrc(Op));
+
+  // Ensure flags are set according to the comparison that was done
+  CalculateFlags_SUB(OpSizeFromSrc(Op), Result, Threshold);
 }
 
 void OpDispatchBuilder::CreateJumpBlocks(const fextl::vector<FEXCore::Frontend::Decoder::DecodedBlocks>* Blocks) {

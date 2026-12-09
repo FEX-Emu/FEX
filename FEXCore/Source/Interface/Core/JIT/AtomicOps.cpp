@@ -324,6 +324,72 @@ DEF_OP(AtomicFetchNeg) {
   }
 }
 
+DEF_OP(AtomicFetchCmpCondAdd) {
+  auto Op = IROp->C<IR::IROp_AtomicFetchCmpCondAdd>();
+  const auto RegSize = ConvertSize48(IROp);
+  const auto MemSize = ConvertSubRegSize48(IROp);
+  LOGMAN_THROW_A_FMT(CTX->HostFeatures.SupportsAtomics, "AtomicFetchCmpCondAdd: Cannot be used without LSE support");
+
+  auto cc = MapCC(Op->Cond);
+  auto Addr = GetReg(Op->Addr);
+  auto Threshold = GetReg(Op->Threshold);
+  auto Addend = GetReg(Op->Addend);
+
+  if (RegSize == ARMEmitter::Size::i32Bit) {
+    ldar(TMP2.W(), Addr);
+  } else {
+    ldar(TMP2, Addr);
+  }
+  mov(RegSize, TMP3, TMP2);
+  ARMEmitter::BackwardLabel LoopTop;
+  (void)Bind(&LoopTop);
+
+  cmp(RegSize, TMP2, Threshold);
+  csel(RegSize, TMP4, Addend, ARMEmitter::Reg::zr, cc);
+  add(RegSize, TMP4, TMP2, TMP4);
+  casal(MemSize, TMP3, TMP4, Addr);
+
+  cmp(RegSize, TMP2, TMP3);
+  mov(RegSize, TMP2, TMP3);
+  (void)b(ARMEmitter::Condition::CC_NE, &LoopTop);
+  mov(RegSize, GetReg(Node), TMP2);
+}
+
+DEF_OP(AtomicFetchParityCondAdd) {
+  auto Op = IROp->C<IR::IROp_AtomicFetchParityCondAdd>();
+  const auto RegSize = ConvertSize48(IROp);
+  const auto MemSize = ConvertSubRegSize48(IROp);
+  LOGMAN_THROW_A_FMT(CTX->HostFeatures.SupportsAtomics, "AtomicFetchParityCondAdd: Cannot be used without LSE support");
+
+  auto cc = Op->Inverted ? ARMEmitter::Condition::CC_NE : ARMEmitter::Condition::CC_EQ;
+  auto Addr = GetReg(Op->Addr);
+  auto Threshold = GetReg(Op->Threshold);
+  auto Addend = GetReg(Op->Addend);
+
+  if (RegSize == ARMEmitter::Size::i32Bit) {
+    ldar(TMP2.W(), Addr);
+  } else {
+    ldar(TMP2, Addr);
+  }
+  mov(RegSize, TMP3, TMP2);
+  ARMEmitter::BackwardLabel LoopTop;
+  (void)Bind(&LoopTop);
+
+  sub(ARMEmitter::Size::i32Bit, TMP4, TMP2, Threshold);
+  eor(ARMEmitter::Size::i32Bit, TMP4, TMP4, TMP4, ARMEmitter::ShiftType::LSR, 4);
+  eor(ARMEmitter::Size::i32Bit, TMP4, TMP4, TMP4, ARMEmitter::ShiftType::LSR, 2);
+  eor(ARMEmitter::Size::i32Bit, TMP4, TMP4, TMP4, ARMEmitter::ShiftType::LSR, 1);
+  tst(ARMEmitter::Size::i32Bit, TMP4, 0b1);
+  csel(RegSize, TMP4, Addend, ARMEmitter::Reg::zr, cc);
+  add(RegSize, TMP4, TMP2, TMP4);
+  casal(MemSize, TMP3, TMP4, Addr);
+
+  cmp(RegSize, TMP2, TMP3);
+  mov(RegSize, TMP2, TMP3);
+  (void)b(ARMEmitter::Condition::CC_NE, &LoopTop);
+  mov(RegSize, GetReg(Node), TMP2);
+}
+
 DEF_OP(TelemetrySetValue) {
 #ifndef FEX_DISABLE_TELEMETRY
   auto Op = IROp->C<IR::IROp_TelemetrySetValue>();
