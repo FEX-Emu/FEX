@@ -196,6 +196,62 @@ void SyscallHandler::MarkGuestExecutableRange(FEXCore::Core::InternalThreadState
   }
 }
 
+// Given a memory range, find any shared, writable mappings that overlap it and alias an executable mapping.
+// If we find one, make the aliased pages read-only so that writes cause faults that are reported to us.
+// This is in some sense the "inverse" of MarkGuestExecutableRange.
+void SyscallHandler::WriteProtectMirrorsOfExecutableMemory(uint64_t Base, uint64_t Length) {
+  // If SMC tracking is not enabled then none of this works.
+  if (SMCChecks != FEXCore::Config::CONFIG_SMC_MTRACK) {
+    return;
+  }
+
+  const auto Top = Base + Length;
+  auto Mapping = VMATracking.VMAs.lower_bound(Top);
+
+  // Walk backwards over all ranges that overlap with the target range.
+  while (Mapping != VMATracking.VMAs.begin()) {
+    Mapping--;
+
+    const auto& Entry = Mapping->second;
+    const auto MapBase = Mapping->first;
+    const auto MapTop = MapBase + Entry.Length;
+    if (MapTop <= Base) {
+      break;
+    }
+
+    const auto Flags = Entry.Flags;
+    const auto Prot = Entry.Prot;
+    const auto Resource = Entry.Resource;
+    // If the mapping doesn't meet the criteria, skip it.
+    if (!Flags.Shared || !Prot.Writable || !Resource) {
+      continue;
+    }
+
+    const auto ProtectBase = std::max(MapBase, Base);
+    const auto ProtectTop = std::min(MapTop, Top);
+    const auto OffsetBase = ProtectBase - MapBase + Entry.Offset;
+    const auto OffsetTop = ProtectTop - MapBase + Entry.Offset;
+
+    // Now walk over all VMAs associated with this resource,
+    // looking for executable mappings that overlap with the current writable mapping.
+    for (auto VMA = Resource->FirstVMA; VMA; VMA = VMA->ResourceNextVMA) {
+      if (VMA == &Entry || !VMA->Prot.Executable) {
+        continue;
+      }
+
+      const auto MirroredBase = std::max(VMA->Offset, OffsetBase);
+      const auto MirroredTop = std::min(VMA->Offset + VMA->Length, OffsetTop);
+      if (MirroredBase >= MirroredTop) {
+        continue;
+      }
+
+      // Make the aliased pages from the input range read-only.
+      auto rv = mprotect((void*)(MirroredBase - Entry.Offset + MapBase), MirroredTop - MirroredBase, PROT_READ);
+      LogMan::Throw::AFmt(rv == 0, "mprotect({}, {}) failed", MirroredBase, MirroredTop - MirroredBase);
+    }
+  }
+}
+
 void SyscallHandler::InvalidateGuestCodeRange(FEXCore::Core::InternalThreadState* Thread, uint64_t Start, uint64_t Length) {
   InvalidateCodeRangeIfNecessary(Thread, Start, Length, false);
 }
@@ -334,6 +390,7 @@ void* SyscallHandler::GuestMmap(bool Is64Bit, FEXCore::Core::InternalThreadState
     }
 
     LateMetadata = TrackMmap(Thread, Result, length, prot, flags, fd, offset, CachedSection);
+    WriteProtectMirrorsOfExecutableMemory(Result, Size);
     PendingResourceDeletion = VMATracking.HasPendingResourceDeletions();
   }
 
@@ -408,6 +465,7 @@ uint64_t SyscallHandler::GuestMremap(bool Is64Bit, FEXCore::Core::InternalThread
       }
     }
     TrackMremap(Thread, reinterpret_cast<uint64_t>(old_address), old_size, new_size, flags, Result);
+    WriteProtectMirrorsOfExecutableMemory(Result, new_size);
   }
 
   InvalidateCodeRangeIfNecessaryOnRemap(Thread, reinterpret_cast<uint64_t>(old_address), Result, old_size, new_size);
@@ -479,6 +537,7 @@ uint64_t SyscallHandler::GuestMprotect(FEXCore::Core::InternalThreadState* Threa
     }
 
     TrackMprotect(Thread, addr, len, prot);
+    WriteProtectMirrorsOfExecutableMemory(reinterpret_cast<uint64_t>(addr), len);
   }
 
   InvalidateCodeRangeIfNecessary(Thread, reinterpret_cast<uint64_t>(addr), len, false);
@@ -544,6 +603,7 @@ uint64_t SyscallHandler::GuestShmat(bool Is64Bit, FEXCore::Core::InternalThreadS
 
     Length = stat.shm_segsz;
     TrackShmat(Thread, shmid, Result, shmflg, Length);
+    WriteProtectMirrorsOfExecutableMemory(Result, Length);
     PendingResourceDeletion = VMATracking.HasPendingResourceDeletions();
   }
 
