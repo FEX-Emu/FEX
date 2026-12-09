@@ -1253,6 +1253,20 @@ namespace DiskCache {
     return true;
   }
 
+#ifndef _WIN32
+  void DiskCache::LockBeforeFork(FEXCore::Core::InternalThreadState* Thread) {
+    // Nothing to do for now.
+  }
+
+  void DiskCache::UnlockAfterFork(FEXCore::Core::InternalThreadState* Thread, bool Child) {
+    if (Child) {
+      // Diskcache thread is dead, just disable entirely.
+      ReadingDiskCache = false;
+      WritingDiskCache = false;
+    }
+  }
+#endif
+
   uint16_t GetFormatVersion() {
     return FormatVersion;
   }
