@@ -122,7 +122,7 @@ struct FrontendThreadData {
 
   FrontendThreadData(const TLS& TLS, FEX::Windows::ScopedHandle&& ThreadHandle)
     : ThreadHandle {std::move(ThreadHandle)} {
-    CpuArea.SuspendDoorbell = reinterpret_cast<ULONG*>(&TLS.ThreadState()->CurrentFrame->SuspendDoorbell);
+    CpuArea.SuspendDoorbell = reinterpret_cast<ULONG*>(&TLS.ThreadState()->InterruptFaultPage.InternalData.SuspendDoorbell);
     TLS.CpuArea() = &CpuArea;
   }
 };

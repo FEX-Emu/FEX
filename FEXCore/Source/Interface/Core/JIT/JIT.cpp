@@ -779,8 +779,8 @@ void Arm64JITCore::EmitSuspendInterruptCheck() {
   if (CTX->Config.NeedsPendingInterruptFaultCheck) {
     // Trigger a fault if there are any pending interrupts
     // Used only for gdbserver at the moment
-    constexpr size_t InterruptPageOffset =
-      offsetof(FEXCore::Core::InternalThreadState, InterruptFaultPage) - offsetof(FEXCore::Core::InternalThreadState, BaseFrameState);
+    constexpr size_t InterruptPageOffset = offsetof(FEXCore::Core::InternalThreadState, InterruptFaultPage.InternalData.FaultAccess) -
+                                           offsetof(FEXCore::Core::InternalThreadState, BaseFrameState);
     if constexpr (InterruptPageOffset <= 32760) {
       str(ARMEmitter::XReg::zr, STATE, InterruptPageOffset);
     } else {
@@ -790,15 +790,17 @@ void Arm64JITCore::EmitSuspendInterruptCheck() {
     }
   }
 
-#ifdef _WIN32
-  static constexpr uint16_t SuspendMagic {0xCAFE};
-
-  ldr(TMP2.W(), STATE_PTR(CpuStateFrame, SuspendDoorbell));
-  ARMEmitter::ForwardLabel l_NoSuspend;
-  (void)cbz(ARMEmitter::Size::i32Bit, TMP2, &l_NoSuspend);
-  brk(SuspendMagic);
-  (void)Bind(&l_NoSuspend);
-#endif
+  if (CTX->HostFeatures.ProcessFeatures.HostType != FEXCore::HostFeatures::HostTypeEnum::Linux) {
+    static constexpr uint16_t SuspendMagic {0xCAFE};
+    constexpr size_t SuspendDoorbellOffset = offsetof(FEXCore::Core::InternalThreadState, InterruptFaultPage.InternalData.SuspendDoorbell) -
+                                             offsetof(FEXCore::Core::InternalThreadState, BaseFrameState);
+    static_assert(SuspendDoorbellOffset <= 16380 && SuspendDoorbellOffset % 4 == 0);
+    ldr(TMP2.W(), STATE, SuspendDoorbellOffset);
+    ARMEmitter::ForwardLabel l_NoSuspend;
+    (void)cbz(ARMEmitter::Size::i32Bit, TMP2, &l_NoSuspend);
+    brk(SuspendMagic);
+    (void)Bind(&l_NoSuspend);
+  }
 }
 
 void Arm64JITCore::EmitEntryPoint(ARMEmitter::BackwardLabel& HeaderLabel, bool CheckTF) {
