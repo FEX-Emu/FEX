@@ -199,6 +199,33 @@ void HandleImageUnmap(uint64_t Address, uint64_t Size) {
 } // namespace
 
 namespace Context {
+
+void LoadStateFromWowContext(FEXCore::Core::InternalThreadState* Thread);
+enum class NeedStateSave {
+  True,
+  False,
+};
+
+void LockJITContext(Context::NeedStateSave NeedSave = Context::NeedStateSave::True) {
+  TLS TLS = GetTLS();
+  TLS.CpuArea()->InSimulation = -1;
+  if (NeedSave == Context::NeedStateSave::True) {
+    LoadStateFromWowContext(TLS.ThreadState());
+  }
+}
+
+void UnlockJITContext() {
+  CHPE_V2_CPU_AREA_INFO* CpuArea = GetTLS().CpuArea();
+  CpuArea->InSimulation = 0;
+  if (*CpuArea->SuspendDoorbell) {
+    CONTEXT ResumeContext;
+    RtlCaptureContext(&ResumeContext);
+    if (*CpuArea->SuspendDoorbell) {
+      NtContinue(&ResumeContext, FALSE);
+    }
+  }
+}
+
 void LoadStateFromWowContext(FEXCore::Core::InternalThreadState* Thread) {
   auto& State = Thread->CurrentFrame->State;
   WOW64_CONTEXT* Context = GetWow64Context();
@@ -429,24 +456,6 @@ bool HandleUnalignedAccess(CONTEXT* Context) {
     FEXCore::ArchHelpers::Arm64::HandleUnalignedAccess(Thread, HandlerConfig->GetUnalignedHandlerType(), Context->Pc, &Context->X0);
   Context->Pc += Result.value_or(0);
   return Result.has_value();
-}
-
-void LockJITContext() {
-  TLS TLS = GetTLS();
-  TLS.CpuArea()->InSimulation = -1;
-  LoadStateFromWowContext(TLS.ThreadState());
-}
-
-void UnlockJITContext() {
-  CHPE_V2_CPU_AREA_INFO* CpuArea = GetTLS().CpuArea();
-  CpuArea->InSimulation = 0;
-  if (*CpuArea->SuspendDoorbell) {
-    CONTEXT ResumeContext;
-    RtlCaptureContext(&ResumeContext);
-    if (*CpuArea->SuspendDoorbell) {
-      NtContinue(&ResumeContext, FALSE);
-    }
-  }
 }
 
 bool HandleSuspendInterrupt(CONTEXT* Context) {
@@ -979,22 +988,35 @@ NTSTATUS BTCpuResetToConsistentState(EXCEPTION_POINTERS* Ptrs) {
 }
 
 void BTCpuFlushInstructionCache2(const void* Address, SIZE_T Size) {
-  std::scoped_lock Lock(ThreadCreationMutex);
-  InvalidationTracker->InvalidateAlignedInterval(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), false);
+  Context::LockJITContext(Context::NeedStateSave::False);
+  {
+    std::scoped_lock Lock(ThreadCreationMutex);
+    InvalidationTracker->InvalidateAlignedInterval(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), false);
+  }
+  Context::UnlockJITContext();
 }
 
 void BTCpuFlushInstructionCacheHeavy(const void* Address, SIZE_T Size) {
-  std::scoped_lock Lock(ThreadCreationMutex);
-  InvalidationTracker->InvalidateAlignedInterval(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), false);
+  Context::LockJITContext(Context::NeedStateSave::False);
+  {
+    std::scoped_lock Lock(ThreadCreationMutex);
+    InvalidationTracker->InvalidateAlignedInterval(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), false);
+  }
+  Context::UnlockJITContext();
 }
 
 void BTCpuNotifyMemoryDirty(void* Address, SIZE_T Size) {
-  std::scoped_lock Lock(ThreadCreationMutex);
-  InvalidationTracker->InvalidateAlignedInterval(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), false);
+  Context::LockJITContext(Context::NeedStateSave::False);
+  {
+    std::scoped_lock Lock(ThreadCreationMutex);
+    InvalidationTracker->InvalidateAlignedInterval(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), false);
+  }
+  Context::UnlockJITContext();
 }
 
 void BTCpuNotifyMemoryAlloc(void* Address, SIZE_T Size, ULONG Type, ULONG Prot, BOOL After, ULONG Status) {
   if (!After) {
+    Context::LockJITContext(Context::NeedStateSave::False);
     ThreadCreationMutex.lock();
   } else {
     // MEM_RESET(_UNDO) ignores the passed permissions.
@@ -1009,39 +1031,49 @@ void BTCpuNotifyMemoryAlloc(void* Address, SIZE_T Size, ULONG Type, ULONG Prot, 
       InvalidationTracker->HandleMemoryProtectionNotification(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), Prot);
     }
     ThreadCreationMutex.unlock();
+    Context::UnlockJITContext();
   }
 }
 
 void BTCpuNotifyMemoryProtect(void* Address, SIZE_T Size, ULONG NewProt, BOOL After, ULONG Status) {
   if (!After) {
+    Context::LockJITContext(Context::NeedStateSave::False);
     ThreadCreationMutex.lock();
   } else {
     if (!Status) {
       InvalidationTracker->HandleMemoryProtectionNotification(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), NewProt);
     }
     ThreadCreationMutex.unlock();
+    Context::UnlockJITContext();
   }
 }
 
 void BTCpuNotifyMemoryFree(void* Address, SIZE_T Size, ULONG FreeType, BOOL After, ULONG Status) {
   if (!After) {
+    Context::LockJITContext(Context::NeedStateSave::False);
     ThreadCreationMutex.lock();
   } else {
     if (!Status) {
       InvalidationTracker->InvalidateAlignedInterval(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), true);
     }
     ThreadCreationMutex.unlock();
+    Context::UnlockJITContext();
   }
 }
 
 NTSTATUS BTCpuNotifyMapViewOfSection(void* Unk1, void* Address, void* Unk2, SIZE_T Size, ULONG AllocType, ULONG Prot) {
-  std::scoped_lock Lock(ThreadCreationMutex);
-  HandleImageMap(reinterpret_cast<uint64_t>(Address));
+  Context::LockJITContext(Context::NeedStateSave::False);
+  {
+    std::scoped_lock Lock(ThreadCreationMutex);
+    HandleImageMap(reinterpret_cast<uint64_t>(Address));
+  }
+  Context::UnlockJITContext();
   return STATUS_SUCCESS;
 }
 
 void BTCpuNotifyUnmapViewOfSection(void* Address, BOOL After, ULONG Status) {
   if (!After) {
+    Context::LockJITContext(Context::NeedStateSave::False);
     ThreadCreationMutex.lock();
     auto [Start, Size] = InvalidationTracker->InvalidateContainingSection(reinterpret_cast<uint64_t>(Address), true);
     if (Size) {
@@ -1049,6 +1081,7 @@ void BTCpuNotifyUnmapViewOfSection(void* Address, BOOL After, ULONG Status) {
     }
   } else {
     ThreadCreationMutex.unlock();
+    Context::UnlockJITContext();
   }
 }
 
@@ -1060,14 +1093,22 @@ void BTCpuNotifyReadFile(HANDLE Handle, void* Address, SIZE_T Size, BOOL After, 
 
   // See arm64ec `BTCpu64NotifyReadFile` for why this like this.
   if (After && Status == STATUS_SUCCESS) {
-    std::scoped_lock Lock(ThreadCreationMutex);
-    InvalidationTracker->InvalidateAlignedInterval(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), false);
+    Context::LockJITContext(Context::NeedStateSave::False);
+    {
+      std::scoped_lock Lock(ThreadCreationMutex);
+      InvalidationTracker->InvalidateAlignedInterval(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), false);
+    }
+    Context::UnlockJITContext();
   }
 }
 
 void BTCpuNotifyProcessExecuteFlagsChange(ULONG Flags) {
-  std::scoped_lock Lock(ThreadCreationMutex);
-  InvalidationTracker->HandleProcessExecuteFlagsChange(Flags);
+  Context::LockJITContext(Context::NeedStateSave::False);
+  {
+    std::scoped_lock Lock(ThreadCreationMutex);
+    InvalidationTracker->HandleProcessExecuteFlagsChange(Flags);
+  }
+  Context::UnlockJITContext();
 }
 
 BOOLEAN WINAPI BTCpuIsProcessorFeaturePresent(UINT Feature) {
