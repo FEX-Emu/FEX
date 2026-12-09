@@ -573,7 +573,7 @@ public:
   void ADXOp(OpcodeArgs);
 
   // CMPCCXADD Ops
-  void CMPccXADDOp(OpcodeArgs, uint8_t CCCode);
+  void CMPccXADDOp(OpcodeArgs, uint8_t CondCode);
 
   // AVX Ops
   void AVXVectorXOROp(OpcodeArgs);
@@ -2496,6 +2496,7 @@ private:
   }
 
   std::optional<CondClass> DecodeNZCVCondition(uint8_t OP);
+  std::optional<CondClass> MapOpConditionToNZCV(uint8_t OP, bool IsSub);
   Ref SelectCC0All1(uint8_t OP);
 
   /**
