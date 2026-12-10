@@ -123,7 +123,7 @@ static void SetXStateInfo(T* xstate, bool is_avx_enabled) {
 }
 
 void SignalDelegator::RestoreFrame_x64(FEXCore::Core::InternalThreadState* Thread, ArchHelpers::Context::ContextBackup* Context,
-                                       FEXCore::Core::CpuStateFrame* Frame, void* ucontext) {
+                                       FEXCore::Core::CpuStateFrame* Frame, void* ucontext, uint64_t* GuestSigMask) {
   auto* guest_uctx = reinterpret_cast<FEXCore::x86_64::ucontext_t*>(Context->UContextLocation);
   [[maybe_unused]] auto* guest_siginfo = reinterpret_cast<siginfo_t*>(Context->SigInfoLocation);
 
@@ -203,10 +203,15 @@ void SignalDelegator::RestoreFrame_x64(FEXCore::Core::InternalThreadState* Threa
       memcpy(&Frame->State.mm[modulo_i], &fpstate->_st[i], sizeof(Frame->State.mm[0]));
     }
   }
+
+  // Pass back the signal mask from the frame since the guest may have modified it.
+  if (GuestSigMask) {
+    *GuestSigMask = guest_uctx->uc_sigmask.val[0];
+  }
 }
 
 void SignalDelegator::RestoreFrame_ia32(FEXCore::Core::InternalThreadState* Thread, ArchHelpers::Context::ContextBackup* Context,
-                                        FEXCore::Core::CpuStateFrame* Frame, void* ucontext) {
+                                        FEXCore::Core::CpuStateFrame* Frame, void* ucontext, uint64_t* GuestSigMask) {
   SigFrame_i32* guest_uctx = reinterpret_cast<SigFrame_i32*>(Context->UContextLocation);
   // If the guest modified the RIP then we need to take special precautions here
   if (Context->OriginalRIP != guest_uctx->sc.ip || Context->FaultToTopAndGeneratedException) {
@@ -281,10 +286,15 @@ void SignalDelegator::RestoreFrame_ia32(FEXCore::Core::InternalThreadState* Thre
       memcpy(&Frame->State.mm[modulo_i], &fpstate->_st[i], 10);
     }
   }
+
+  // Pass back the signal mask from the frame since the guest may have modified it.
+  if (GuestSigMask) {
+    *GuestSigMask = (static_cast<uint64_t>(guest_uctx->extramask[0]) << 32) | guest_uctx->sc.oldmask;
+  }
 }
 
 void SignalDelegator::RestoreRTFrame_ia32(FEXCore::Core::InternalThreadState* Thread, ArchHelpers::Context::ContextBackup* Context,
-                                          FEXCore::Core::CpuStateFrame* Frame, void* ucontext) {
+                                          FEXCore::Core::CpuStateFrame* Frame, void* ucontext, uint64_t* GuestSigMask) {
   RTSigFrame_i32* guest_uctx = reinterpret_cast<RTSigFrame_i32*>(Context->UContextLocation);
   // If the guest modified the RIP then we need to take special precautions here
   if (Context->OriginalRIP != guest_uctx->uc.uc_mcontext.gregs[FEXCore::x86::FEX_REG_EIP] || Context->FaultToTopAndGeneratedException) {
@@ -360,11 +370,17 @@ void SignalDelegator::RestoreRTFrame_ia32(FEXCore::Core::InternalThreadState* Th
       memcpy(&Frame->State.mm[modulo_i], &fpstate->_st[i], 10);
     }
   }
+
+  // Pass back the signal mask from the frame since the guest may have modified it.
+  if (GuestSigMask) {
+    *GuestSigMask = guest_uctx->uc.uc_sigmask.val[0];
+  }
 }
 
 uint64_t SignalDelegator::SetupFrame_x64(FEXCore::Core::InternalThreadState* Thread, ArchHelpers::Context::ContextBackup* ContextBackup,
                                          FEXCore::Core::CpuStateFrame* Frame, int Signal, siginfo_t* HostSigInfo, void* ucontext,
-                                         GuestSigAction* GuestAction, stack_t* GuestStack, uint64_t NewGuestSP, const uint32_t eflags) {
+                                         GuestSigAction* GuestAction, stack_t* GuestStack, uint64_t NewGuestSP, const uint32_t eflags,
+                                         uint64_t GuestSigMask) {
 
   // Back up past the redzone, which is 128bytes
   // 32-bit doesn't have a redzone
@@ -499,6 +515,10 @@ uint64_t SignalDelegator::SetupFrame_x64(FEXCore::Core::InternalThreadState* Thr
   guest_uctx->uc_stack.ss_sp = GuestStack->ss_sp;
   guest_uctx->uc_stack.ss_size = GuestStack->ss_size;
 
+  // Save the signal mask in the frame so the handler can see it,
+  // and so sigreturn can restore it.
+  guest_uctx->uc_sigmask.val[0] = GuestSigMask;
+
   // Apparently RAX is always set to zero in case of badly misbehaving C applications and variadics.
   Frame->State.gregs[FEXCore::X86State::REG_RAX] = 0;
   Frame->State.gregs[FEXCore::X86State::REG_RDI] = Signal;
@@ -522,7 +542,8 @@ uint64_t SignalDelegator::SetupFrame_x64(FEXCore::Core::InternalThreadState* Thr
 
 uint64_t SignalDelegator::SetupFrame_ia32(FEXCore::Core::InternalThreadState* Thread, ArchHelpers::Context::ContextBackup* ContextBackup,
                                           FEXCore::Core::CpuStateFrame* Frame, int Signal, siginfo_t* HostSigInfo, void* ucontext,
-                                          GuestSigAction* GuestAction, stack_t* GuestStack, uint64_t NewGuestSP, const uint32_t eflags) {
+                                          GuestSigAction* GuestAction, stack_t* GuestStack, uint64_t NewGuestSP, const uint32_t eflags,
+                                          uint64_t GuestSigMask) {
 
   const uint64_t SignalReturn = reinterpret_cast<uint64_t>(VDSOPointers.VDSO_kernel_sigreturn);
 
@@ -577,6 +598,12 @@ uint64_t SignalDelegator::SetupFrame_ia32(FEXCore::Core::InternalThreadState* Th
   guest_uctx->sc.ip = ContextBackup->OriginalRIP;
   guest_uctx->sc.flags = eflags;
   guest_uctx->sc.sp_at_signal = 0;
+
+  // Save the signal mask in the frame so the handler can see it,
+  // and so sigreturn can restore it.
+  // NB: We have to split it since the fields are only 32-bit here.
+  guest_uctx->sc.oldmask = static_cast<uint32_t>(GuestSigMask);
+  guest_uctx->extramask[0] = static_cast<uint32_t>(GuestSigMask >> 32);
 
 #define COPY_REG(x, y) guest_uctx->sc.x = Frame->State.gregs[FEXCore::X86State::REG_##y];
   COPY_REG(di, RDI);
@@ -653,7 +680,8 @@ uint64_t SignalDelegator::SetupFrame_ia32(FEXCore::Core::InternalThreadState* Th
 
 uint64_t SignalDelegator::SetupRTFrame_ia32(FEXCore::Core::InternalThreadState* Thread, ArchHelpers::Context::ContextBackup* ContextBackup,
                                             FEXCore::Core::CpuStateFrame* Frame, int Signal, siginfo_t* HostSigInfo, void* ucontext,
-                                            GuestSigAction* GuestAction, stack_t* GuestStack, uint64_t NewGuestSP, const uint32_t eflags) {
+                                            GuestSigAction* GuestAction, stack_t* GuestStack, uint64_t NewGuestSP, const uint32_t eflags,
+                                            uint64_t GuestSigMask) {
 
   const uint64_t SignalReturn = reinterpret_cast<uint64_t>(VDSOPointers.VDSO_kernel_rt_sigreturn);
 
@@ -759,6 +787,10 @@ uint64_t SignalDelegator::SetupRTFrame_ia32(FEXCore::Core::InternalThreadState* 
   guest_uctx->uc.uc_stack.ss_flags = GuestStack->ss_flags;
   guest_uctx->uc.uc_stack.ss_sp = static_cast<uint32_t>(reinterpret_cast<uint64_t>(GuestStack->ss_sp));
   guest_uctx->uc.uc_stack.ss_size = GuestStack->ss_size;
+
+  // Save the signal mask in the frame so the handler can see it,
+  // and so sigreturn can restore it.
+  guest_uctx->uc.uc_sigmask.val[0] = GuestSigMask;
 
   // Setup siginfo
   if (ContextBackup->FaultToTopAndGeneratedException) {
