@@ -14,7 +14,7 @@
       "DOTPROD",
       "SVE2_1"
     ],
-    "BinaryCacheVersion": 53
+    "BinaryCacheVersion": 54
   },
   "Instructions": {
     "vpshufb xmm0, xmm1, xmm2": {
