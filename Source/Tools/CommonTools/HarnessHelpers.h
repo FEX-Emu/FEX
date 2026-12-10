@@ -328,6 +328,7 @@ public:
     FEATURE_AVX_VNNI_INT16 = (1 << 28),
     FEATURE_AVX_IFMA = (1 << 29),
     FEATURE_SHA512 = (1 << 30),
+    FEATURE_CMPCCXADD = (1 << 31),
   };
 
   bool Requires3DNow() const {
@@ -422,6 +423,9 @@ public:
   }
   bool RequiresSHA512() const {
     return BaseConfig.OptionHostFeatures & HostFeatures::FEATURE_SHA512;
+  }
+  bool RequiresCMPCCXADD() const {
+    return BaseConfig.OptionHostFeatures & HostFeatures::FEATURE_CMPCCXADD;
   }
 
 private:
@@ -650,6 +654,9 @@ public:
   }
   bool RequiresSHA512() const {
     return Config.RequiresSHA512();
+  }
+  bool RequiresCMPCCXADD() const {
+    return Config.RequiresCMPCCXADD();
   }
 
 private:

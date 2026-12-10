@@ -94,6 +94,7 @@ class HostFeatures(Flag) :
     FEATURE_AVX_VNNI_INT16 = (1 << 28)
     FEATURE_AVX_IFMA = (1 << 29)
     FEATURE_SHA512 = (1 << 30)
+    FEATURE_CMPCCXADD = (1 << 31)
 
 RegStringLookup = {
     "NONE":  Regs.REG_NONE,
@@ -187,6 +188,7 @@ HostFeaturesLookup = {
     "AVX_VNNI_INT16" : HostFeatures.FEATURE_AVX_VNNI_INT16,
     "AVX_IFMA" : HostFeatures.FEATURE_AVX_IFMA,
     "SHA512" : HostFeatures.FEATURE_SHA512,
+    "CMPCCXADD": HostFeatures.FEATURE_CMPCCXADD,
 }
 
 def parse_hexstring(s):
