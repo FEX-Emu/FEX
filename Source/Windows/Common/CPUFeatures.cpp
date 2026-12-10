@@ -63,6 +63,7 @@ public:
     FPFR0.SetReg(ReadRegU64(Key, "CP 4027"));
 
     DCZID.SetReg(Get_DCZID_EL0());
+    CTRReg = ReadRegU64(Key, "CP 5801");
     FillFeatureFlags();
   }
 };
