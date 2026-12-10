@@ -14,7 +14,7 @@
       "FRINTTS",
       "SVE2_1"
     ],
-    "BinaryCacheVersion": 52
+    "BinaryCacheVersion": 53
   },
   "Instructions": {
     "vmovups xmm0, xmm0": {

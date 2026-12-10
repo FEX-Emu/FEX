@@ -122,7 +122,22 @@ struct alignas(FEXCore::Utils::FEX_PAGE_SIZE) InternalThreadState : public FEXCo
   FEXCore::Core::CpuStateFrame BaseFrameState {};
 
   // Can be reprotected as RO to trigger an interrupt at generated code block entrypoints
-  alignas(FEXCore::Utils::FEX_PAGE_SIZE) uint8_t InterruptFaultPage[FEXCore::Utils::FEX_PAGE_SIZE];
+  struct alignas(FEXCore::Utils::FEX_PAGE_SIZE) InterruptFaultPageStruct {
+    struct InternalDataStruct {
+      // FEX will store up to 128-bits of data for fault checking.
+      uint8_t FaultAccess[16];
+      // Set by the kernel on ARM64EC whenever the JIT should cooperatively suspend running guest code.
+      uint32_t SuspendDoorbell;
+    };
+
+    InternalDataStruct InternalData;
+
+    // Explicit padding.
+    uint8_t _pad[FEXCore::Utils::FEX_PAGE_SIZE - sizeof(InternalDataStruct)];
+  };
+  static_assert(sizeof(InterruptFaultPageStruct) == FEXCore::Utils::FEX_PAGE_SIZE);
+
+  InterruptFaultPageStruct InterruptFaultPage;
 };
 static_assert(std::is_standard_layout_v<FEXCore::Core::InternalThreadState>);
 // Maximum unsigned-offset store range for fault page.
