@@ -2969,21 +2969,41 @@
         "TiedSource": 0
       },
       "FPR = VSha256U0 FPR:$Src1, FPR:$Src2": {
-        "Desc": ["Does vector scalar VSha256U0 instruction"],
+        "Desc": ["Does vector scalar SHA256SU0 instruction"],
         "DestSize": "FEXCore::IR::OpSize::i128Bit",
         "TiedSource": 0
       },
       "FPR = VSha256U1 FPR:$Src1, FPR:$Src2": {
-        "Desc": ["Does vector scalar VSha256U1 instruction"],
+        "Desc": ["Does vector scalar SHA256SU1 instruction"],
         "DestSize": "FEXCore::IR::OpSize::i128Bit"
       },
       "FPR = VSha256H FPR:$Src1, FPR:$Src2, FPR:$Src3": {
-        "Desc": ["Does vector scalar VSha256H instruction"],
+        "Desc": ["Does vector scalar SHA256H instruction"],
         "DestSize": "FEXCore::IR::OpSize::i128Bit",
         "TiedSource": 0
       },
       "FPR = VSha256H2 FPR:$Src1, FPR:$Src2, FPR:$Src3": {
-        "Desc": ["Does vector scalar VSha256H2 instruction"],
+        "Desc": ["Does vector scalar SHA256H2 instruction"],
+        "DestSize": "FEXCore::IR::OpSize::i128Bit",
+        "TiedSource": 0
+      },
+      "FPR = VSha512U0 FPR:$Src1, FPR:$Src2": {
+        "Desc": ["Does vector scalar SHA512SU0 instruction"],
+        "DestSize": "FEXCore::IR::OpSize::i128Bit",
+        "TiedSource": 0
+      },
+      "FPR = VSha512U1 FPR:$Src1, FPR:$Src2, FPR:$Src3": {
+        "Desc": ["Does vector scalar SHA512SU1 instruction"],
+        "DestSize": "FEXCore::IR::OpSize::i128Bit",
+        "TiedSource": 0
+      },
+      "FPR = VSha512H FPR:$Src1, FPR:$Src2, FPR:$Src3": {
+        "Desc": ["Does vector scalar SHA512H instruction"],
+        "DestSize": "FEXCore::IR::OpSize::i128Bit",
+        "TiedSource": 0
+      },
+      "FPR = VSha512H2 FPR:$Src1, FPR:$Src2, FPR:$Src3": {
+        "Desc": ["Does vector scalar SHA512H2 instruction"],
         "DestSize": "FEXCore::IR::OpSize::i128Bit",
         "TiedSource": 0
       },

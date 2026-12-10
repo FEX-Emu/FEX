@@ -5,6 +5,10 @@
 namespace FEXCore::IR {
 #define OPD(map_select, pp, opcode) (((map_select - 1) << 10) | (pp << 8) | (opcode))
 constexpr DispatchTableEntry OpDispatch_VEXTable[] = {
+  {OPD(2, 0b11, 0xCB), 1, &OpDispatchBuilder::VSHA512RNDS2Op},
+  {OPD(2, 0b11, 0xCC), 1, &OpDispatchBuilder::VSHA512MSG1Op},
+  {OPD(2, 0b11, 0xCD), 1, &OpDispatchBuilder::VSHA512MSG2Op},
+
   {OPD(2, 0b01, 0xE0), 1, &OpDispatchBuilder::Bind<&OpDispatchBuilder::CMPccXADDOp, 0x0>}, // CMPOXADD
   {OPD(2, 0b01, 0xE1), 1, &OpDispatchBuilder::Bind<&OpDispatchBuilder::CMPccXADDOp, 0x1>}, // CMPNOXADD
   {OPD(2, 0b01, 0xE2), 1, &OpDispatchBuilder::Bind<&OpDispatchBuilder::CMPccXADDOp, 0x2>}, // CMPBXADD (or CMPNAEXADD)
