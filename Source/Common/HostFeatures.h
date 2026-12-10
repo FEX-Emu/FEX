@@ -1150,6 +1150,7 @@ public:
 
   MIDRReg MIDR;
   SVEVLReg SVEVL;
+  uint64_t CTRReg {};
 
   static_assert(FEXCore::ToUnderlying(Feature::MAX) < 128);
   static_assert((FEXCore::ToUnderlying(Feature::MAX) / (sizeof(uint64_t) * 8)) == 1);
@@ -1175,8 +1176,9 @@ public:
   }
 
   FEXCore::CPUID::ARMFeatureRegisters GetCPUIDFeatureRegisters() const {
-    uint64_t CTR = 0;
-#if defined(ARCHITECTURE_arm64) && !defined(VIXL_SIMULATOR)
+    uint64_t CTR = CTRReg;
+    // On Windows, CTR_EL0 comes from the registry instead: macOS traps EL0 reads of it
+#if defined(ARCHITECTURE_arm64) && !defined(VIXL_SIMULATOR) && !defined(_WIN32)
     __asm volatile("mrs %[ctr], ctr_el0" : [ctr] "=r"(CTR));
 #endif
 
