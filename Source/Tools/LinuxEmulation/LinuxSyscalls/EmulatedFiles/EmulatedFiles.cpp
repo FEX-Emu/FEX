@@ -603,10 +603,11 @@ EmulatedFDManager::EmulatedFDManager(FEXCore::Context::Context* ctx)
 EmulatedFDManager::~EmulatedFDManager() {}
 
 int32_t EmulatedFDManager::Open(const char* pathname, int flags, uint32_t mode) {
-  auto Creator = FDReadCreators.end();
-  if (pathname) {
-    Creator = FDReadCreators.find(pathname);
+  if (!pathname) {
+    return -1;
   }
+
+  const auto Creator = FDReadCreators.find(pathname);
 
   if (Creator == FDReadCreators.end()) {
     return -1;

@@ -31,7 +31,7 @@ private:
   std::once_flag cpu_info_initialized {};
   fextl::string cpu_info {};
   using FDReadStringFunc = std::function<int32_t(FEXCore::Context::Context* ctx, int32_t fd, const char* pathname, int32_t flags, mode_t mode)>;
-  fextl::unordered_map<fextl::string, FDReadStringFunc> FDReadCreators;
+  fextl::unordered_map<fextl::string, FDReadStringFunc, fextl::StringHasher> FDReadCreators;
 
   static int32_t ProcAuxv(FEXCore::Context::Context* ctx, int32_t fd, const char* pathname, int32_t flags, mode_t mode);
   const uint32_t ThreadsConfig;
