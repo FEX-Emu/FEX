@@ -13,7 +13,7 @@
       "FLAGM2",
       "SVE256"
     ],
-    "BinaryCacheVersion": 53
+    "BinaryCacheVersion": 54
   },
   "Instructions": {
     "vpmaddwd xmm0, xmm1, xmm2": {
