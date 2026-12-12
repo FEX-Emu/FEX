@@ -3801,6 +3801,30 @@ void OpDispatchBuilder::NEGOp(OpcodeArgs) {
   }
 }
 
+void OpDispatchBuilder::EmitDivideErrorBranch(FEXCore::X86Tables::DecodedOp Op, Ref FaultCond) {
+  CalculateDeferredFlags();
+  auto ContinueBlock = CreateNewCodeBlockAfter(GetCurrentBlock());
+  auto FaultBlock = CreateNewCodeBlockAtEnd();
+  CondJump(FaultCond, _InlineConstant(0), FaultBlock, ContinueBlock, CondClass::NEQ, OpSize::i64Bit);
+
+  SetCurrentCodeBlock(FaultBlock);
+  StartNewBlock();
+  const auto GPRSize = GetGPROpSize();
+  Ref FaultRIP = GetRelocatedPC(Op, -Op->InstSize);
+  _StoreContextGPR(GPRSize, FaultRIP, offsetof(FEXCore::Core::CPUState, rip));
+  Break(
+    IR::BreakDefinition {
+      .ErrorRegister = 0,
+      .Signal = Core::FAULT_SIGFPE,
+      .TrapNumber = X86State::X86_TRAPNO_DE,
+      .si_code = 1, // FPE_INTDIV
+    },
+    FaultRIP);
+
+  SetCurrentCodeBlock(ContinueBlock);
+  StartNewBlock();
+}
+
 void OpDispatchBuilder::DIVOp(OpcodeArgs) {
   const auto GPRSize = GetGPROpSize();
   auto Size = OpSizeFromSrc(Op);
@@ -3814,31 +3838,62 @@ void OpDispatchBuilder::DIVOp(OpcodeArgs) {
     return;
   }
 
+  Ref Zero = Constant(0);
+  Ref One = Constant(1);
   Ref Quotient = _AllocateGPR(true);
   Ref Remainder = _AllocateGPR(true);
 
   if (Size == OpSize::i8Bit) {
-    Ref Src1 = LoadGPRRegister(X86State::REG_RAX, OpSize::i16Bit);
+    Ref OldRAX = LoadGPRRegister(X86State::REG_RAX);
+    Ref Src1 = _Bfe(OpSize::i32Bit, 16, 0, OldRAX);
+    Ref Upper = _Bfe(OpSize::i32Bit, 8, 8, Src1);
+    Ref Div8 = _Bfe(OpSize::i32Bit, 8, 0, Divisor);
+    Ref FaultCond = Select01(OpSize::i32Bit, CondClass::UGE, Upper, Div8);
 
-    _UDiv(OpSize::i16Bit, Src1, Invalid(), Divisor, Quotient, Remainder);
+    Ref SafeSrc1 = _Select(OpSize::i64Bit, OpSize::i64Bit, CondClass::NEQ, FaultCond, Zero, Zero, Src1);
+    Ref SafeDiv = _Select(OpSize::i64Bit, OpSize::i64Bit, CondClass::NEQ, FaultCond, Zero, One, Div8);
+    _UDiv(OpSize::i16Bit, SafeSrc1, Invalid(), SafeDiv, Quotient, Remainder);
 
     // AX[15:0] = concat<URem[7:0]:UDiv[7:0]>
     auto ResultAX = _Bfi(GPRSize, 8, 8, Quotient, Remainder);
-    StoreGPRRegister(X86State::REG_RAX, ResultAX, OpSize::i16Bit);
+    Ref NewRAX = _Bfi(GPRSize, 16, 0, OldRAX, ResultAX);
+    Ref FinalRAX = _Select(GPRSize, OpSize::i64Bit, CondClass::NEQ, FaultCond, Zero, OldRAX, NewRAX);
+    StoreGPRRegister(X86State::REG_RAX, FinalRAX);
+
+    EmitDivideErrorBranch(Op, FaultCond);
   } else {
-    Ref Src1 = LoadGPRRegister(X86State::REG_RAX);
-    Ref Src2 = LoadGPRRegister(X86State::REG_RDX);
-
-    _UDiv(Size, Src1, Src2, Divisor, Quotient, Remainder);
-
-    if (Size == OpSize::i32Bit) {
-      Quotient = _Bfe(OpSize::i32Bit, IR::OpSizeAsBits(Size), 0, Quotient);
-      Remainder = _Bfe(OpSize::i32Bit, IR::OpSizeAsBits(Size), 0, Remainder);
-      Size = OpSize::iInvalid;
+    Ref OldRAX = LoadGPRRegister(X86State::REG_RAX);
+    Ref OldRDX = LoadGPRRegister(X86State::REG_RDX);
+    Ref FaultCond {};
+    if (Size == OpSize::i16Bit) {
+      Ref Upper = _Bfe(OpSize::i32Bit, 16, 0, OldRDX);
+      Ref Div16 = _Bfe(OpSize::i32Bit, 16, 0, Divisor);
+      FaultCond = Select01(OpSize::i32Bit, CondClass::UGE, Upper, Div16);
+    } else {
+      FaultCond = Select01(Size, CondClass::UGE, OldRDX, Divisor);
     }
 
-    StoreGPRRegister(X86State::REG_RAX, Quotient, Size);
-    StoreGPRRegister(X86State::REG_RDX, Remainder, Size);
+    Ref SafeSrc1 = _Select(OpSize::i64Bit, OpSize::i64Bit, CondClass::NEQ, FaultCond, Zero, Zero, OldRAX);
+    Ref SafeSrc2 = _Select(OpSize::i64Bit, OpSize::i64Bit, CondClass::NEQ, FaultCond, Zero, Zero, OldRDX);
+    Ref SafeDiv = _Select(OpSize::i64Bit, OpSize::i64Bit, CondClass::NEQ, FaultCond, Zero, One, Divisor);
+    _UDiv(Size, SafeSrc1, SafeSrc2, SafeDiv, Quotient, Remainder);
+
+    Ref NewRAX = Quotient;
+    Ref NewRDX = Remainder;
+    if (Size == OpSize::i16Bit) {
+      NewRAX = _Bfi(GPRSize, 16, 0, OldRAX, Quotient);
+      NewRDX = _Bfi(GPRSize, 16, 0, OldRDX, Remainder);
+    } else if (Size == OpSize::i32Bit) {
+      NewRAX = _Bfe(OpSize::i64Bit, 32, 0, Quotient);
+      NewRDX = _Bfe(OpSize::i64Bit, 32, 0, Remainder);
+    }
+
+    Ref FinalRAX = _Select(GPRSize, OpSize::i64Bit, CondClass::NEQ, FaultCond, Zero, OldRAX, NewRAX);
+    Ref FinalRDX = _Select(GPRSize, OpSize::i64Bit, CondClass::NEQ, FaultCond, Zero, OldRDX, NewRDX);
+    StoreGPRRegister(X86State::REG_RAX, FinalRAX);
+    StoreGPRRegister(X86State::REG_RDX, FinalRDX);
+
+    EmitDivideErrorBranch(Op, FaultCond);
   }
 
   // All flags are undefined.
@@ -3859,33 +3914,96 @@ void OpDispatchBuilder::IDIVOp(OpcodeArgs) {
     return;
   }
 
+  Ref Zero = Constant(0);
+  Ref One = Constant(1);
   Ref Quotient = _AllocateGPR(true);
   Ref Remainder = _AllocateGPR(true);
 
   if (Size == OpSize::i8Bit) {
-    Ref Src1 = LoadGPRRegister(X86State::REG_RAX);
-    Src1 = _Sbfe(OpSize::i64Bit, 16, 0, Src1);
+    Ref OldRAX = LoadGPRRegister(X86State::REG_RAX);
+    Ref Src1 = _Sbfe(OpSize::i64Bit, 16, 0, OldRAX);
     Divisor = _Sbfe(OpSize::i64Bit, 8, 0, Divisor);
 
+    Ref DivZero = Select01(OpSize::i64Bit, CondClass::EQ, Divisor, Zero);
     _Div(OpSize::i64Bit, Src1, Invalid(), Divisor, Quotient, Remainder);
+    Ref TruncQ = _Sbfe(OpSize::i64Bit, 8, 0, Quotient);
+    Ref QOvf = Select01(OpSize::i64Bit, CondClass::NEQ, Quotient, TruncQ);
+    Ref FaultCond = _Or(OpSize::i64Bit, DivZero, QOvf);
 
     // AX[15:0] = concat<URem[7:0]:UDiv[7:0]>
     auto ResultAX = _Bfi(GPRSize, 8, 8, Quotient, Remainder);
-    StoreGPRRegister(X86State::REG_RAX, ResultAX, OpSize::i16Bit);
+    Ref NewRAX = _Bfi(GPRSize, 16, 0, OldRAX, ResultAX);
+    Ref FinalRAX = _Select(GPRSize, OpSize::i64Bit, CondClass::NEQ, FaultCond, Zero, OldRAX, NewRAX);
+    StoreGPRRegister(X86State::REG_RAX, FinalRAX);
+
+    EmitDivideErrorBranch(Op, FaultCond);
   } else {
-    Ref Src1 = LoadGPRRegister(X86State::REG_RAX);
-    Ref Src2 = LoadGPRRegister(X86State::REG_RDX);
+    Ref OldRAX = LoadGPRRegister(X86State::REG_RAX);
+    Ref OldRDX = LoadGPRRegister(X86State::REG_RDX);
+    Ref FaultCond {};
 
-    _Div(Size, Src1, Src2, Divisor, Quotient, Remainder);
+    if (Size == OpSize::i64Bit) {
+      Ref DivZero = Select01(OpSize::i64Bit, CondClass::EQ, Divisor, Zero);
+      Ref NIsNeg = _Lshr(OpSize::i64Bit, OldRDX, Constant(63));
+      Ref NegLo = _Sub(OpSize::i64Bit, Zero, OldRAX);
+      Ref LoIsZero = Select01(OpSize::i64Bit, CondClass::EQ, OldRAX, Zero);
+      Ref NegHi = _Add(OpSize::i64Bit, _Not(OpSize::i64Bit, OldRDX), LoIsZero);
+      Ref AbsLo = _Select(OpSize::i64Bit, OpSize::i64Bit, CondClass::NEQ, NIsNeg, Zero, NegLo, OldRAX);
+      Ref AbsHi = _Select(OpSize::i64Bit, OpSize::i64Bit, CondClass::NEQ, NIsNeg, Zero, NegHi, OldRDX);
 
-    if (Size == OpSize::i32Bit) {
-      Quotient = _Bfe(OpSize::i32Bit, IR::OpSizeAsBits(Size), 0, Quotient);
-      Remainder = _Bfe(OpSize::i32Bit, IR::OpSizeAsBits(Size), 0, Remainder);
-      Size = OpSize::iInvalid;
+      Ref DIsNeg = _Lshr(OpSize::i64Bit, Divisor, Constant(63));
+      Ref NegD = _Sub(OpSize::i64Bit, Zero, Divisor);
+      Ref AbsD = _Select(OpSize::i64Bit, OpSize::i64Bit, CondClass::NEQ, DIsNeg, Zero, NegD, Divisor);
+
+      Ref QNeg = _Xor(OpSize::i64Bit, NIsNeg, DIsNeg);
+      Ref LimitHi = _Lshr(OpSize::i64Bit, AbsD, Constant(1));
+      Ref LimitLoBase = _Lshl(OpSize::i64Bit, AbsD, Constant(63));
+      Ref LimitLoBias = _Add(OpSize::i64Bit, LimitLoBase, AbsD);
+      Ref LimitLo = _Select(OpSize::i64Bit, OpSize::i64Bit, CondClass::NEQ, QNeg, Zero, LimitLoBias, LimitLoBase);
+
+      Ref HiGt = Select01(OpSize::i64Bit, CondClass::UGT, AbsHi, LimitHi);
+      Ref HiEq = Select01(OpSize::i64Bit, CondClass::EQ, AbsHi, LimitHi);
+      Ref LoGe = Select01(OpSize::i64Bit, CondClass::UGE, AbsLo, LimitLo);
+      Ref Ovf = _Or(OpSize::i64Bit, HiGt, _And(OpSize::i64Bit, HiEq, LoGe));
+      FaultCond = _Or(OpSize::i64Bit, DivZero, Ovf);
+
+      Ref SafeSrc1 = _Select(OpSize::i64Bit, OpSize::i64Bit, CondClass::NEQ, FaultCond, Zero, Zero, OldRAX);
+      Ref SafeSrc2 = _Select(OpSize::i64Bit, OpSize::i64Bit, CondClass::NEQ, FaultCond, Zero, Zero, OldRDX);
+      Ref SafeDiv = _Select(OpSize::i64Bit, OpSize::i64Bit, CondClass::NEQ, FaultCond, Zero, One, Divisor);
+      _Div(Size, SafeSrc1, SafeSrc2, SafeDiv, Quotient, Remainder);
+    } else if (Size == OpSize::i16Bit) {
+      Ref Div16 = _Sbfe(OpSize::i64Bit, 16, 0, Divisor);
+      Ref DivZero = Select01(OpSize::i64Bit, CondClass::EQ, Div16, Zero);
+      _Div(Size, OldRAX, OldRDX, Divisor, Quotient, Remainder);
+      Ref Q32 = _Sbfe(OpSize::i64Bit, 32, 0, Quotient);
+      Ref Q16 = _Sbfe(OpSize::i64Bit, 16, 0, Quotient);
+      Ref QOvf = Select01(OpSize::i64Bit, CondClass::NEQ, Q32, Q16);
+      FaultCond = _Or(OpSize::i64Bit, DivZero, QOvf);
+    } else {
+      Ref Div32 = _Sbfe(OpSize::i64Bit, 32, 0, Divisor);
+      Ref DivZero = Select01(OpSize::i64Bit, CondClass::EQ, Div32, Zero);
+      _Div(Size, OldRAX, OldRDX, Divisor, Quotient, Remainder);
+      Ref Q32 = _Sbfe(OpSize::i64Bit, 32, 0, Quotient);
+      Ref QOvf = Select01(OpSize::i64Bit, CondClass::NEQ, Quotient, Q32);
+      FaultCond = _Or(OpSize::i64Bit, DivZero, QOvf);
     }
 
-    StoreGPRRegister(X86State::REG_RAX, Quotient, Size);
-    StoreGPRRegister(X86State::REG_RDX, Remainder, Size);
+    Ref NewRAX = Quotient;
+    Ref NewRDX = Remainder;
+    if (Size == OpSize::i16Bit) {
+      NewRAX = _Bfi(GPRSize, 16, 0, OldRAX, Quotient);
+      NewRDX = _Bfi(GPRSize, 16, 0, OldRDX, Remainder);
+    } else if (Size == OpSize::i32Bit) {
+      NewRAX = _Bfe(OpSize::i64Bit, 32, 0, Quotient);
+      NewRDX = _Bfe(OpSize::i64Bit, 32, 0, Remainder);
+    }
+
+    Ref FinalRAX = _Select(GPRSize, OpSize::i64Bit, CondClass::NEQ, FaultCond, Zero, OldRAX, NewRAX);
+    Ref FinalRDX = _Select(GPRSize, OpSize::i64Bit, CondClass::NEQ, FaultCond, Zero, OldRDX, NewRDX);
+    StoreGPRRegister(X86State::REG_RAX, FinalRAX);
+    StoreGPRRegister(X86State::REG_RDX, FinalRDX);
+
+    EmitDivideErrorBranch(Op, FaultCond);
   }
 
   // All flags are undefined.
