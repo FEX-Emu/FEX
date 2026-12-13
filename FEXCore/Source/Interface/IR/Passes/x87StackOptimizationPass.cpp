@@ -155,7 +155,9 @@ public:
     : Features(Features)
     , GPROpSize(GPROpSize) {
     FEX_CONFIG_OPT(ReducedPrecision, X87REDUCEDPRECISION);
+    FEX_CONFIG_OPT(JITFeatures, JITFEATURES);
     ReducedPrecisionMode = ReducedPrecision;
+    PrecisionControlMode = (JITFeatures() & FEXCore::Config::JITFeatures::ENABLEX87PC) != 0;
   }
   void Run(IREmitter* Emit) override;
 
@@ -163,10 +165,12 @@ private:
   const FEXCore::HostFeatures& Features;
   const OpSize GPROpSize;
   bool ReducedPrecisionMode;
+  bool PrecisionControlMode;
   FEX_CONFIG_OPT(DisableVixlIndirectCalls, DISABLE_VIXL_INDIRECT_RUNTIME_CALLS);
 
   // Helpers
   Ref RotateRight8(uint32_t V, Ref Amount);
+  Ref ApplyPrecisionControl(Ref Value);
 
   void F80SplitStore_Helper(const IROp_StoreStackMem* Op, Ref StackNode, Ref AddrNode, Ref Offset, OpSize Align, MemOffsetType OffsetType,
                             uint8_t OffsetScale) {
@@ -522,6 +526,29 @@ inline void X87StackOptimization::StackPop() {
 }
 
 
+// Guest flags can be live in NZCV here, so this must not write NZCV.
+Ref X87StackOptimization::ApplyPrecisionControl(Ref Value) {
+  constexpr int64_t FloatMinAsDouble = 0x3810'0000'0000'0000LL;
+  constexpr int64_t FloatMaxAsDouble = 0x47EF'FFFF'E000'0000LL;
+  constexpr int64_t InfinityAsDouble = 0x7FF0'0000'0000'0000LL;
+  Ref FCW = IREmit->_LoadContextGPR(OpSize::i16Bit, offsetof(FEXCore::Core::CPUState, FCW));
+  Ref PC = IREmit->_Bfe(OpSize::i32Bit, 2, 8, FCW);
+  Ref SingleMask = IREmit->_Ashr(OpSize::i64Bit, IREmit->_Sub(OpSize::i64Bit, PC, GetConstant(1)), GetConstant(63));
+  // FLT_MIN for single precision, otherwise +inf so the range check fails.
+  Ref LowerGPR = IREmit->_Sub(OpSize::i64Bit, GetConstant(InfinityAsDouble),
+                              IREmit->_And(OpSize::i64Bit, SingleMask, GetConstant(InfinityAsDouble - FloatMinAsDouble)));
+  Ref Lower = IREmit->_VCastFromGPR(OpSize::i64Bit, OpSize::i64Bit, LowerGPR);
+  Ref Upper = IREmit->_VCastFromGPR(OpSize::i64Bit, OpSize::i64Bit, GetConstant(FloatMaxAsDouble));
+
+  Ref Abs = IREmit->_VFAbs(OpSize::i64Bit, OpSize::i64Bit, Value);
+  Ref Mask = IREmit->_VAnd(OpSize::i64Bit, IREmit->_VFCMPLE(OpSize::i64Bit, OpSize::i64Bit, Lower, Abs),
+                           IREmit->_VFCMPLE(OpSize::i64Bit, OpSize::i64Bit, Abs, Upper));
+
+  Ref Single = IREmit->_Float_FToF(OpSize::i32Bit, OpSize::i64Bit, Value);
+  Ref Rounded = IREmit->_Float_FToF(OpSize::i64Bit, OpSize::i32Bit, Single);
+  return IREmit->_VBSL(OpSize::i64Bit, Mask, Rounded, Value);
+}
+
 void X87StackOptimization::HandleUnop(IROps Op64, bool VFOp64, IROps Op80) {
   Ref St0 = LoadStackValue();
   Ref Value {};
@@ -529,6 +556,9 @@ void X87StackOptimization::HandleUnop(IROps Op64, bool VFOp64, IROps Op80) {
   if (ReducedPrecisionMode) {
     if (VFOp64) {
       DeriveOp(Value, Op64, IREmit->_VFSqrt(OpSize::i64Bit, OpSize::i64Bit, St0));
+      if (PrecisionControlMode) {
+        Value = ApplyPrecisionControl(Value);
+      }
     } else {
       DeriveOp(Value, Op64, IREmit->_F64SIN(St0));
     }
@@ -555,6 +585,9 @@ void X87StackOptimization::HandleBinopValue(IROps Op64, bool VFOp64, IROps Op80,
       } else {
         DeriveOp(Node, Op64, IREmit->_F64FPREM(StackNode, ValueNode));
       }
+    }
+    if (VFOp64 && PrecisionControlMode) {
+      Node = ApplyPrecisionControl(Node);
     }
   } else {
     if (Reverse) {
