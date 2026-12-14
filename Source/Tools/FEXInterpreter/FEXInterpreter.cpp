@@ -553,6 +553,7 @@ int main(int argc, char** argv, char** const envp) {
   FEXCore::Profiler::Init(Program.ProgramName, Program.ProgramPath);
 
   bool SupportsAVX {};
+  bool SupportsAVX512 {};
   bool SupportsSVE256 {};
   fextl::unique_ptr<FEXCore::Context::Context> CTX;
   {
@@ -560,12 +561,13 @@ int main(int argc, char** argv, char** const envp) {
     CTX = FEXCore::Context::Context::CreateNewContext(HostFeatures);
     CTX->SetCPUIDHostFeatures(FEX::FetchCPUFeatures().GetCPUIDFeatureRegisters());
     SupportsAVX = HostFeatures.SupportsAVX();
+    SupportsAVX512 = HostFeatures.SupportsAVX512();
     SupportsSVE256 = HostFeatures.SupportsSVE256();
   }
 
   FEX::Kernel::Init(Loader.Is64BitMode(), CTX.get());
 
-  auto SignalDelegation = FEX::HLE::CreateSignalDelegator(CTX.get(), Program.ProgramName, SupportsAVX, SupportsSVE256);
+  auto SignalDelegation = FEX::HLE::CreateSignalDelegator(CTX.get(), Program.ProgramName, SupportsAVX, SupportsSVE256, SupportsAVX512);
   auto ThunkHandler = FEX::HLE::CreateThunkHandler();
 
   auto SyscallHandler = Loader.Is64BitMode() ?

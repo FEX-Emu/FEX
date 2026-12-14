@@ -225,7 +225,10 @@ void SignalDelegator::RestoreThreadState(FEXCore::Core::InternalThreadState* Thr
       GuestSP += sizeof(siginfo_t);
       GuestSP = FEXCore::AlignUp(GuestSP, alignof(siginfo_t));
 
-      if (SupportsAVX) {
+      if (SupportsAVX512) {
+        GuestSP += sizeof(FEXCore::x86_64::xstate_avx512);
+        GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86_64::xstate_avx512));
+      } else if (SupportsAVX) {
         GuestSP += sizeof(FEXCore::x86_64::xstate);
         GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86_64::xstate));
       } else {
@@ -951,11 +954,13 @@ void SignalDelegator::QueueSignal(pid_t tgid, pid_t tid, int Signal, siginfo_t* 
   }
 }
 
-SignalDelegator::SignalDelegator(FEXCore::Context::Context* _CTX, const std::string_view ApplicationName, bool SupportsAVX, bool SupportsSVE256)
+SignalDelegator::SignalDelegator(FEXCore::Context::Context* _CTX, const std::string_view ApplicationName, bool SupportsAVX, bool SupportsSVE256,
+                                 bool SupportsAVX512)
   : CTX {_CTX}
   , ApplicationName {ApplicationName}
   , SupportsAVX {SupportsAVX}
-  , SupportsSVE256 {SupportsSVE256} {
+  , SupportsSVE256 {SupportsSVE256}
+  , SupportsAVX512 {SupportsAVX512} {
   // Signal zero isn't real
   HostHandlers[0].Installed = true;
 
@@ -1421,8 +1426,8 @@ uint64_t SignalDelegator::GuestSignalFD(int fd, const uint64_t* set, size_t sigs
   return Result == -1 ? -errno : Result;
 }
 
-fextl::unique_ptr<FEX::HLE::SignalDelegator>
-CreateSignalDelegator(FEXCore::Context::Context* CTX, const std::string_view ApplicationName, bool SupportsAVX, bool SupportsSVE256) {
-  return fextl::make_unique<FEX::HLE::SignalDelegator>(CTX, ApplicationName, SupportsAVX, SupportsSVE256);
+fextl::unique_ptr<FEX::HLE::SignalDelegator> CreateSignalDelegator(FEXCore::Context::Context* CTX, const std::string_view ApplicationName,
+                                                                   bool SupportsAVX, bool SupportsSVE256, bool SupportsAVX512) {
+  return fextl::make_unique<FEX::HLE::SignalDelegator>(CTX, ApplicationName, SupportsAVX, SupportsSVE256, SupportsAVX512);
 }
 } // namespace FEX::HLE

@@ -52,6 +52,11 @@ public:
   bool Feat_avx_ifma {};
   bool Feat_sha512 {};
   bool Feat_cmpccxadd {};
+  bool Feat_avx512f {};
+  bool Feat_avx512dq {};
+  bool Feat_avx512cd {};
+  bool Feat_avx512bw {};
+  bool Feat_avx512vl {};
 
 private:
   void GetFeatures() {
@@ -79,6 +84,11 @@ private:
       Feat_avx = Feat_avx && (data_7.ebx & (1U << 5));
       Feat_bmi2 = data_7.ebx & (1U << 8);
       Feat_clwb = data_7.ebx & (1U << 24);
+      Feat_avx512f = Feat_avx && (data_7.ebx & (1U << 16));
+      Feat_avx512dq = Feat_avx && (data_7.ebx & (1U << 17));
+      Feat_avx512cd = Feat_avx && (data_7.ebx & (1U << 28));
+      Feat_avx512bw = Feat_avx && (data_7.ebx & (1U << 30));
+      Feat_avx512vl = Feat_avx && (data_7.ebx & (1U << 31));
       Feat_rand = Feat_rand && (data_7.ebx & (1U << 18));
       Feat_adx = data_7.ebx & (1U << 19);
       Feat_clflopt = data_7.ebx & (1U << 23);

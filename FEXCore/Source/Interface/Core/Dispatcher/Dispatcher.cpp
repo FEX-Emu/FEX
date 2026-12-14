@@ -697,6 +697,7 @@ void Dispatcher::EmitDispatcher() {
       FABI_F64x2_F64_PTR,
       FABI_I32_I64_I64_V128_V128_I16,
       FABI_I32_V128_V128_I16,
+      FABI_V128_V128_V128_V128_I32,
     }};
 
     for (auto ABI : ABIS) {
@@ -2711,6 +2712,33 @@ uint64_t Dispatcher::GenerateABICall(FallbackABI ABI) {
     }
 
     FillI32Result();
+  } break;
+  case FABI_V128_V128_V128_V128_I32: {
+    // stack + 0: FallbackHandler
+    // stack + 8: saved lr
+    // stack + 16: vector source 2 (128-bit)
+    // vtmp1 (v0/v16): vector source 0
+    // vtmp2 (v1/v17): vector source 1
+    // tmp1 (x0/x10): uint32_t control
+    const size_t OriginalSPOffset = SpillForABICall(CTX->HostFeatures.SupportsPreserveAllABI, TMP4, true);
+
+    ldr(FallbackPointerReg, ARMEmitter::XReg::rsp, OriginalSPOffset);
+    ldr(ARMEmitter::QReg::q2, ARMEmitter::XReg::rsp, OriginalSPOffset + 16);
+
+    if (!TMP_ABIARGS) {
+      mov(VABI1.Q(), VTMP1.Q());
+      mov(VABI2.Q(), VTMP2.Q());
+      mov(ABI1.W(), TMP1.W());
+    }
+
+    if (!CTX->Config.DisableVixlIndirectCalls) [[unlikely]] {
+      GenerateIndirectRuntimeCall<FEXCore::VectorRegType, FEXCore::VectorRegType, FEXCore::VectorRegType, FEXCore::VectorRegType, uint32_t>(
+        FallbackPointerReg);
+    } else {
+      blr(FallbackPointerReg);
+    }
+
+    FillF80Result();
   } break;
   case FABI_UNKNOWN:
   default:

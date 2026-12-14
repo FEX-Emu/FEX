@@ -3036,6 +3036,14 @@ void OpDispatchBuilder::XSaveOpImpl(OpcodeArgs) {
   if (CTX->HostFeatures.SupportsAVX()) {
     StoreIfFlagSet(2, [this, Op] { std::invoke(SaveAVXStateFunc, this, XSaveBase(Op)); });
   }
+  // AVX-512
+  if (CTX->HostFeatures.SupportsAVX512()) {
+    StoreIfFlagSet(5, [this, Op] { SaveOpmaskState(XSaveBase(Op)); });
+    StoreIfFlagSet(6, [this, Op] { SaveZMMHi256State(XSaveBase(Op)); });
+    if (Is64BitMode) {
+      StoreIfFlagSet(7, [this, Op] { SaveHi16ZMMState(XSaveBase(Op)); });
+    }
+  }
 
   // We need to save MXCSR and MXCSR_MASK if either SSE or AVX are requested to be saved
   {
@@ -3046,12 +3054,20 @@ void OpDispatchBuilder::XSaveOpImpl(OpcodeArgs) {
   {
     Ref Base = XSaveBase(Op);
 
-    // NOTE: We currently only support the first 3 bits (x87, SSE, and AVX)
     Ref Mask = LoadGPRRegister(X86State::REG_RAX);
-    Ref RequestedFeatures = _Bfe(OpSize, 3, 0, Mask);
+    uint64_t SupportedMask = 0b11U;
+    if (CTX->HostFeatures.SupportsAVX()) {
+      SupportedMask |= 1ULL << 2;
+      if (CTX->HostFeatures.SupportsAVX512()) {
+        SupportedMask |= (1ULL << 5) | (1ULL << 6);
+        if (Is64BitMode) {
+          SupportedMask |= 1ULL << 7;
+        }
+      }
+    }
+    Ref RequestedFeatures = _And(OpSize::i64Bit, _Bfe(OpSize::i64Bit, 32, 0, Mask), Constant(SupportedMask));
 
-    // XSTATE_BV section of the header is 8 bytes in size, but we only really
-    // care about setting at most 3 bits in the first byte. We zero out the rest.
+    // XSTATE_BV section of the header is 8 bytes in size.
     _StoreMemGPR(OpSize::i64Bit, RequestedFeatures, Base, Constant(512), OpSize::i8Bit, MemOffsetType::SXTX, 1);
   }
 }
@@ -3176,6 +3192,34 @@ void OpDispatchBuilder::SaveAVXState(Ref MemBase) {
   }
 }
 
+void OpDispatchBuilder::SaveOpmaskState(Ref MemBase) {
+  for (uint32_t i = 0; i < Core::CPUState::NUM_KREGS; ++i) {
+    Ref KVal = _LoadContextGPR(OpSize::i64Bit, offsetof(FEXCore::Core::CPUState, kregs) + i * 8);
+    _StoreMemGPR(OpSize::i64Bit, KVal, MemBase, Constant(1088 + i * 8), OpSize::i8Bit, MemOffsetType::SXTX, 1);
+  }
+}
+
+void OpDispatchBuilder::SaveZMMHi256State(Ref MemBase) {
+  const auto NumRegs = Is64BitMode ? 16U : 8U;
+  for (uint32_t i = 0; i < NumRegs; ++i) {
+    const uint32_t CtxOff = offsetof(FEXCore::Core::CPUState, zmm_hi256) + i * 32;
+    Ref Lo = _LoadContextFPR(OpSize::i128Bit, CtxOff);
+    Ref Hi = _LoadContextFPR(OpSize::i128Bit, CtxOff + 16);
+    _StoreMemFPR(OpSize::i128Bit, Lo, MemBase, Constant(1152 + i * 32), OpSize::i8Bit, MemOffsetType::SXTX, 1);
+    _StoreMemFPR(OpSize::i128Bit, Hi, MemBase, Constant(1152 + i * 32 + 16), OpSize::i8Bit, MemOffsetType::SXTX, 1);
+  }
+}
+
+void OpDispatchBuilder::SaveHi16ZMMState(Ref MemBase) {
+  for (uint32_t i = 0; i < 16U; ++i) {
+    const uint32_t CtxOff = offsetof(FEXCore::Core::CPUState, zmm_hi16) + i * 64;
+    for (uint32_t j = 0; j < 4; ++j) {
+      Ref Lane = _LoadContextFPR(OpSize::i128Bit, CtxOff + j * 16);
+      _StoreMemFPR(OpSize::i128Bit, Lane, MemBase, Constant(1664 + i * 64 + j * 16), OpSize::i8Bit, MemOffsetType::SXTX, 1);
+    }
+  }
+}
+
 Ref OpDispatchBuilder::GetMXCSR() {
   Ref MXCSR = _LoadContextGPR(OpSize::i32Bit, offsetof(FEXCore::Core::CPUState, mxcsr));
   // Mask out unsupported bits
@@ -3243,6 +3287,31 @@ void OpDispatchBuilder::XRstorOpImpl(OpcodeArgs) {
   if (CTX->HostFeatures.SupportsAVX()) {
     RestoreIfFlagSetOrDefault(
       2, [this, Op] { std::invoke(RestoreAVXStateFunc, this, XSaveBase(Op)); }, [this] { std::invoke(DefaultAVXStateFunc, this); });
+  }
+  // AVX-512 (gated on RFBM bit in EAX before reading/resetting each component)
+  if (CTX->HostFeatures.SupportsAVX512()) {
+    const auto RestoreIfRequested = [this, OpSize, &RestoreIfFlagSetOrDefault](uint32_t BitIndex, auto restore_fn, auto default_fn) {
+      Ref ReqMask = LoadGPRRegister(X86State::REG_RAX);
+      Ref ReqBit = _Bfe(OpSize, 1, BitIndex, ReqMask);
+      auto ReqJump = CondJump(ReqBit, CondClass::NEQ);
+      auto DoBlock = CreateNewCodeBlockAfter(GetCurrentBlock());
+      SetTrueJumpTarget(ReqJump, DoBlock);
+      SetCurrentCodeBlock(DoBlock);
+      StartNewBlock();
+      RestoreIfFlagSetOrDefault(BitIndex, restore_fn, default_fn);
+      auto DoneJump = Jump();
+      auto SkipBlock = CreateNewCodeBlockAfter(GetCurrentBlock());
+      SetJumpTarget(DoneJump, SkipBlock);
+      SetFalseJumpTarget(ReqJump, SkipBlock);
+      SetCurrentCodeBlock(SkipBlock);
+      StartNewBlock();
+    };
+
+    RestoreIfRequested(5, [this, Op] { RestoreOpmaskState(XSaveBase(Op)); }, [this] { DefaultOpmaskState(); });
+    RestoreIfRequested(6, [this, Op] { RestoreZMMHi256State(XSaveBase(Op)); }, [this] { DefaultZMMHi256State(); });
+    if (Is64BitMode) {
+      RestoreIfRequested(7, [this, Op] { RestoreHi16ZMMState(XSaveBase(Op)); }, [this] { DefaultHi16ZMMState(); });
+    }
   }
 
   {
@@ -3363,6 +3432,47 @@ void OpDispatchBuilder::DefaultAVXState() {
     Ref Dst = _VMov(OpSize::i128Bit, Reg);
     StoreXMMRegister(i, Dst);
   }
+}
+
+void OpDispatchBuilder::RestoreOpmaskState(Ref MemBase) {
+  for (uint32_t i = 0; i < Core::CPUState::NUM_KREGS; ++i) {
+    Ref KVal = _LoadMemGPR(OpSize::i64Bit, MemBase, Constant(1088 + i * 8), OpSize::i8Bit, MemOffsetType::SXTX, 1);
+    _StoreContextGPR(OpSize::i64Bit, KVal, offsetof(FEXCore::Core::CPUState, kregs) + i * 8);
+  }
+}
+
+void OpDispatchBuilder::RestoreZMMHi256State(Ref MemBase) {
+  const auto NumRegs = Is64BitMode ? 16U : 8U;
+  for (uint32_t i = 0; i < NumRegs; ++i) {
+    const uint32_t CtxOff = offsetof(FEXCore::Core::CPUState, zmm_hi256) + i * 32;
+    Ref Lo = _LoadMemFPR(OpSize::i128Bit, MemBase, Constant(1152 + i * 32), OpSize::i8Bit, MemOffsetType::SXTX, 1);
+    Ref Hi = _LoadMemFPR(OpSize::i128Bit, MemBase, Constant(1152 + i * 32 + 16), OpSize::i8Bit, MemOffsetType::SXTX, 1);
+    _StoreContextFPR(OpSize::i128Bit, Lo, CtxOff);
+    _StoreContextFPR(OpSize::i128Bit, Hi, CtxOff + 16);
+  }
+}
+
+void OpDispatchBuilder::RestoreHi16ZMMState(Ref MemBase) {
+  for (uint32_t i = 0; i < 16U; ++i) {
+    const uint32_t CtxOff = offsetof(FEXCore::Core::CPUState, zmm_hi16) + i * 64;
+    for (uint32_t j = 0; j < 4; ++j) {
+      Ref Lane = _LoadMemFPR(OpSize::i128Bit, MemBase, Constant(1664 + i * 64 + j * 16), OpSize::i8Bit, MemOffsetType::SXTX, 1);
+      _StoreContextFPR(OpSize::i128Bit, Lane, CtxOff + j * 16);
+    }
+  }
+}
+
+void OpDispatchBuilder::DefaultOpmaskState() {
+  _ContextClear(offsetof(FEXCore::Core::CPUState, kregs), sizeof(FEXCore::Core::CPUState::kregs));
+}
+
+void OpDispatchBuilder::DefaultZMMHi256State() {
+  const auto NumRegs = Is64BitMode ? 16U : 8U;
+  _ContextClear(offsetof(FEXCore::Core::CPUState, zmm_hi256), sizeof(FEXCore::Core::CPUState::zmm_hi256[0]) * NumRegs);
+}
+
+void OpDispatchBuilder::DefaultHi16ZMMState() {
+  _ContextClear(offsetof(FEXCore::Core::CPUState, zmm_hi16), sizeof(FEXCore::Core::CPUState::zmm_hi16));
 }
 
 Ref OpDispatchBuilder::PALIGNROpImpl(OpcodeArgs, const X86Tables::DecodedOperand& Src1, const X86Tables::DecodedOperand& Src2,
@@ -5581,6 +5691,9 @@ void OpDispatchBuilder::VZEROOp(OpcodeArgs) {
       Ref ZeroVector = LoadUncachedZeroVector(DstSize);
       StoreXMMRegister(i, ZeroVector);
     }
+    if (CTX->HostFeatures.SupportsAVX512()) {
+      _ContextClear(offsetof(FEXCore::Core::CPUState, zmm_hi256), sizeof(FEXCore::Core::CPUState::zmm_hi256[0]) * NumRegs);
+    }
   } else {
     // Likewise, VZEROUPPER will only ever zero only up to the first 16 registers
 
@@ -5588,6 +5701,9 @@ void OpDispatchBuilder::VZEROOp(OpcodeArgs) {
       Ref Reg = LoadXMMRegister(i);
       Ref Dst = _VMov(OpSize::i128Bit, Reg);
       StoreXMMRegister(i, Dst);
+    }
+    if (CTX->HostFeatures.SupportsAVX512()) {
+      _ContextClear(offsetof(FEXCore::Core::CPUState, zmm_hi256), sizeof(FEXCore::Core::CPUState::zmm_hi256[0]) * NumRegs);
     }
   }
 }

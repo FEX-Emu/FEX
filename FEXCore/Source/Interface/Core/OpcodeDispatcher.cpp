@@ -4142,13 +4142,13 @@ void OpDispatchBuilder::Finalize() {
 
 uint8_t OpDispatchBuilder::GetDstSize(X86Tables::DecodedOp Op) const {
   const uint32_t DstSizeFlag = X86Tables::DecodeFlags::GetSizeDstFlags(Op->Flags);
-  LOGMAN_THROW_A_FMT(DstSizeFlag != 0 && DstSizeFlag != X86Tables::DecodeFlags::SIZE_MASK, "Invalid destination size for op");
+  LOGMAN_THROW_A_FMT(DstSizeFlag != 0, "Invalid destination size for op");
   return 1u << (DstSizeFlag - 1);
 }
 
 uint8_t OpDispatchBuilder::GetSrcSize(X86Tables::DecodedOp Op) const {
   const uint32_t SrcSizeFlag = X86Tables::DecodeFlags::GetSizeSrcFlags(Op->Flags);
-  LOGMAN_THROW_A_FMT(SrcSizeFlag != 0 && SrcSizeFlag != X86Tables::DecodeFlags::SIZE_MASK, "Invalid destination size for op");
+  LOGMAN_THROW_A_FMT(SrcSizeFlag != 0, "Invalid source size for op");
   return 1u << (SrcSizeFlag - 1);
 }
 
@@ -4549,7 +4549,7 @@ Ref OpDispatchBuilder::LoadSource_WithOpSize(RegClass Class, const X86Tables::De
     const auto gpr = Operand.Data.GPR.GPR;
     const auto highIndex = Operand.Data.GPR.HighBits ? 1 : 0;
 
-    if (gpr >= FEXCore::X86State::REG_MM_0) {
+    if (gpr >= FEXCore::X86State::REG_MM_0 && gpr <= FEXCore::X86State::REG_MM_7) {
       LOGMAN_THROW_A_FMT(OpSize == OpSize::i64Bit, "full");
 
       if (MMXState != MMXState_MMX) {
@@ -4557,11 +4557,16 @@ Ref OpDispatchBuilder::LoadSource_WithOpSize(RegClass Class, const X86Tables::De
       }
 
       A.Base = LoadContext(OpSize::i64Bit, MM0Index + gpr - FEXCore::X86State::REG_MM_0);
-    } else if (gpr >= FEXCore::X86State::REG_XMM_0) {
-      const auto gprIndex = gpr - X86State::REG_XMM_0;
+    } else if (FEXCore::X86State::IsXMMReg(gpr)) {
+      const auto gprIndex = FEXCore::X86State::XMMRegToIndex(gpr);
 
       // Load the full register size if it is a XMM register source.
-      A.Base = LoadXMMRegister(gprIndex);
+      if (gprIndex < 16) {
+        A.Base = LoadXMMRegister(gprIndex);
+      } else {
+        const uint32_t Offset = offsetof(FEXCore::Core::CPUState, zmm_hi16) + (gprIndex - 16) * 64;
+        A.Base = _LoadContextFPR(OpSize::i128Bit, Offset);
+      }
 
       // Now extract the subregister if it was a partial load /smaller/ than SSE size
       // TODO: Instead of doing the VMov implicitly on load, hunt down all use cases that require partial loads and do it after load.
@@ -4657,7 +4662,7 @@ void OpDispatchBuilder::StoreResult_WithOpSize(RegClass Class, FEXCore::X86Table
     const auto GPRSize = GetGPROpSize();
 
     const auto gpr = Operand.Data.GPR.GPR;
-    if (gpr >= FEXCore::X86State::REG_MM_0) {
+    if (gpr >= FEXCore::X86State::REG_MM_0 && gpr <= FEXCore::X86State::REG_MM_7) {
       LOGMAN_THROW_A_FMT(OpSize == OpSize::i64Bit, "full");
       LOGMAN_THROW_A_FMT(Class == RegClass::FPR, "MMX is floaty");
 
@@ -4668,7 +4673,7 @@ void OpDispatchBuilder::StoreResult_WithOpSize(RegClass Class, FEXCore::X86Table
       uint8_t Index = MM0Index + gpr - FEXCore::X86State::REG_MM_0;
       StoreContext(Index, Src);
       RegCache.Partial |= (1ull << (uint64_t)Index);
-    } else if (gpr >= FEXCore::X86State::REG_XMM_0) {
+    } else if (gpr >= FEXCore::X86State::REG_XMM_0 && gpr <= FEXCore::X86State::REG_XMM_15) {
       const auto gprIndex = gpr - X86State::REG_XMM_0;
       const auto VectorSize = GetGuestVectorLength();
 
@@ -4687,6 +4692,9 @@ void OpDispatchBuilder::StoreResult_WithOpSize(RegClass Class, FEXCore::X86Table
       }
 
       StoreXMMRegister(gprIndex, Result);
+      if (VectorSize == OpSize::i256Bit) {
+        ZeroZMMHi256(gprIndex);
+      }
     } else {
       if (GPRSize == OpSize::i64Bit && OpSize == OpSize::i32Bit) {
         // If the Source IR op is 64 bits, we need to zext the upper bits

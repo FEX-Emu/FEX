@@ -28,6 +28,7 @@ set(SRCS
   Interface/Core/Frontend.cpp
   Interface/Core/SharedCodeBufferManager.cpp
   Interface/Core/OpcodeDispatcher/AVX_128.cpp
+  Interface/Core/OpcodeDispatcher/AVX512.cpp
   Interface/Core/OpcodeDispatcher/Crypto.cpp
   Interface/Core/OpcodeDispatcher/Flags.cpp
   Interface/Core/OpcodeDispatcher/Vector.cpp
@@ -37,6 +38,7 @@ set(SRCS
   Interface/Core/ArchHelpers/Arm64Emitter.cpp
   Interface/Core/Dispatcher/Dispatcher.cpp
   Interface/Core/Interpreter/Fallbacks/InterpreterFallbacks.cpp
+  Interface/Core/Interpreter/Fallbacks/AVX512Fallbacks.cpp
   Interface/Core/Interpreter/Fallbacks/StringCompareFallbacks.cpp
   Interface/Core/JIT/JIT.cpp
   Interface/Core/JIT/ALUOps.cpp
@@ -57,6 +59,7 @@ set(SRCS
   Interface/Core/X86Tables/SecondaryGroupTables.cpp
   Interface/Core/X86Tables/SecondaryModRMTables.cpp
   Interface/Core/X86Tables/SecondaryTables.cpp
+  Interface/Core/X86Tables/EVEXTables.cpp
   Interface/Core/X86Tables/VEXTables.cpp
   Interface/Core/X86Tables/X87Tables.cpp
   Interface/GDBJIT/GDBJIT.cpp

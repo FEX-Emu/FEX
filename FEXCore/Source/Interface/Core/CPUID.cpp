@@ -445,6 +445,9 @@ void CPUIDEmu::SetupHostHybridFlag() {}
 void CPUIDEmu::SetupFeatures() {
   if (CTX->HostFeatures.SupportsAVX()) {
     XCR0 |= XCR0_AVX;
+    if (CTX->HostFeatures.SupportsAVX512()) {
+      XCR0 |= XCR0_AVX512;
+    }
   }
 
   Features.SHA = CTX->HostFeatures.SupportsSHA;
@@ -726,8 +729,8 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_07h(uint32_t Leaf) const {
               (1 << 13) |                      // Deprecates FPU CS and DS
               (0 << 14) |                      // Intel MPX
               (0 << 15) |                      // Intel Resource Directory Technology Allocation
-              (0 << 16) |                      // AVX512-F
-              (0 << 17) |                      // AVX512-DQ
+              (SupportsAVX512() << 16) |       // AVX512-F
+              (SupportsAVX512() << 17) |       // AVX512-DQ
               (SupportsRAND << 18) |           // RDSEED
               (1 << 19) |                      // ADCX and ADOX instructions
               (0 << 20) |                      // SMAP Supervisor mode access prevention and CLAC/STAC instructions
@@ -738,10 +741,10 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_07h(uint32_t Leaf) const {
               (0 << 25) |                      // Intel processor trace
               (0 << 26) |                      // AVX512-PF
               (0 << 27) |                      // AVX512-ER
-              (0 << 28) |                      // AVX512-CD
+              (SupportsAVX512() << 28) |       // AVX512-CD
               (Features.SHA << 29) |           // SHA instructions
-              (0 << 30) |                      // AVX512-BW
-              (0 << 31);                       // AVX512-VL
+              (SupportsAVX512() << 30) |       // AVX512-BW
+              (SupportsAVX512() << 31);        // AVX512-VL
 
     Res.ecx = (1 << 0) |                                // PREFETCHWT1
               (0 << 1) |                                // AVX512VBMI
@@ -906,16 +909,16 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_0Dh(uint32_t Leaf) const {
   // Leaf 0
   FEXCore::CPUID::FunctionResults Res {};
 
-  uint32_t XFeatureSupportedSizeMax = SupportsAVX() ? 0x0000'0340 : 0x0000'0240; // XFeatureEnabledSizeMax: Legacy Header + FPU/SSE + AVX
+  uint32_t XFeatureSupportedSizeMax = SupportsAVX512() ? 0x0000'0A80 : (SupportsAVX() ? 0x0000'0340 : 0x0000'0240);
   if (Leaf == 0) {
     // XFeatureSupportedMask[31:0]
-    Res.eax = (1 << 0) |             // X87 support
-              (1 << 1) |             // 128-bit SSE support
-              (SupportsAVX() << 2) | // 256-bit AVX support
-              (0b00 << 3) |          // MPX State
-              (0b000 << 5) |         // AVX-512 state
-              (0 << 8) |             // "Used for IA32_XSS" ... Used for what?
-              (0 << 9);              // PKRU state
+    Res.eax = (1 << 0) |                               // X87 support
+              (1 << 1) |                               // 128-bit SSE support
+              (SupportsAVX() << 2) |                   // 256-bit AVX support
+              (0b00 << 3) |                            // MPX State
+              ((SupportsAVX512() ? 0b111U : 0U) << 5) | // AVX-512 state (opmask, ZMM_Hi256, Hi16_ZMM)
+              (0 << 8) |                               // "Used for IA32_XSS" ... Used for what?
+              (0 << 9);                                // PKRU state
 
     // EBX and ECX doesn't need to match if a feature is supported but not enabled
     Res.ebx = XFeatureSupportedSizeMax;
@@ -945,6 +948,21 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_0Dh(uint32_t Leaf) const {
     Res.ebx = SupportsAVX() ? 0x0000'0240 : 0; // YmmSaveStateOffset
 
     // Reserved
+    Res.ecx = 0;
+    Res.edx = 0;
+  } else if (Leaf == 5) {
+    Res.eax = SupportsAVX512() ? 0x0000'0040 : 0; // OpmaskSaveStateSize (64 bytes)
+    Res.ebx = SupportsAVX512() ? 0x0000'0440 : 0; // OpmaskSaveStateOffset (1088)
+    Res.ecx = 0;
+    Res.edx = 0;
+  } else if (Leaf == 6) {
+    Res.eax = SupportsAVX512() ? 0x0000'0200 : 0; // ZmmHi256SaveStateSize (512 bytes)
+    Res.ebx = SupportsAVX512() ? 0x0000'0480 : 0; // ZmmHi256SaveStateOffset (1152)
+    Res.ecx = 0;
+    Res.edx = 0;
+  } else if (Leaf == 7) {
+    Res.eax = SupportsAVX512() ? 0x0000'0400 : 0; // Hi16ZmmSaveStateSize (1024 bytes)
+    Res.ebx = SupportsAVX512() ? 0x0000'0680 : 0; // Hi16ZmmSaveStateOffset (1664)
     Res.ecx = 0;
     Res.edx = 0;
   }

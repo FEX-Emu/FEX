@@ -97,9 +97,19 @@ private:
   // To pass any information from instruction prefixes
   // down into the actual instruction handling machinery.
   struct DecodedHeader {
-    uint8_t vvvv; // Encoded operand in a VEX prefix.
-    bool w;       // VEX.W bit.
+    uint8_t vvvv; // Encoded operand in a VEX (0..15) or EVEX (0..31) prefix.
+    bool w;       // VEX.W / EVEX.W bit.
     bool L;       // VEX.L bit (if set then 256 bit operation, if unset then scalar or 128-bit operation)
+    bool IsEVEX;
+    uint8_t LL;   // Raw EVEX.L'L (0..3).
+    bool b;       // EVEX.b (broadcast or ER/SAE).
+    bool z;       // EVEX.z (zeroing-masking).
+    uint8_t aaa;  // EVEX.aaa (opmask register k0..k7).
+    bool R;       // EVEX.R (raw inverted bit).
+    bool X;       // EVEX.X (raw inverted bit).
+    bool B;       // EVEX.B (raw inverted bit).
+    bool Rp;      // EVEX.R' (raw inverted bit).
+    bool Vp;      // EVEX.V' (raw inverted bit).
   };
 
   FEXCore::Core::InternalThreadState* Thread;
@@ -224,6 +234,10 @@ private:
 
   const std::array<X86Tables::X86InstInfo, X86Tables::MAX_VEX_TABLE_SIZE>* VEXTable {};
   const std::array<X86Tables::X86InstInfo, X86Tables::MAX_VEX_GROUP_TABLE_SIZE>* VEXTableGroup {};
+
+  const std::array<X86Tables::X86InstInfo, X86Tables::MAX_EVEX_TABLE_SIZE>* EVEXTable {};
+  const std::array<X86Tables::X86InstInfo, X86Tables::MAX_EVEX_GROUP_TABLE_SIZE>* EVEXTableGroup {};
+  bool CurrentEVEXVp {true};
 
   const DecodeStream AdjustAddrForSpecialRegion(const uint8_t* _InstStream, uint64_t EntryPoint, uint64_t RIP);
 };

@@ -138,6 +138,36 @@ namespace x86_64 {
   };
   static_assert(sizeof(xstate) == 840);
 
+  struct FEX_PACKED opmask_state {
+    uint64_t kregs[8];
+  };
+  static_assert(sizeof(opmask_state) == 64);
+
+  struct FEX_PACKED zmm_hi256_state {
+    uint64_t zmm_hi256[16][4];
+  };
+  static_assert(sizeof(zmm_hi256_state) == 512);
+
+  struct FEX_PACKED hi16_zmm_state {
+    uint64_t hi16_zmm[16][8];
+  };
+  static_assert(sizeof(hi16_zmm_state) == 1024);
+
+  struct FEX_PACKED xstate_avx512 {
+    _libc_fpstate fpstate;
+    xstate_header xstate_hdr;
+    ymmh_state ymmh;
+    uint8_t mpx_reserved[256]; // Gap for MPX components 3 & 4 (0x340..0x43F)
+    opmask_state opmask;       // Component 5 at offset 0x440 (1088)
+    zmm_hi256_state zmm_hi256; // Component 6 at offset 0x480 (1152)
+    hi16_zmm_state hi16_zmm;   // Component 7 at offset 0x680 (1664)
+    magic2 magic2 {};          // Offset 0xA80 (2688)
+  };
+  static_assert(offsetof(xstate_avx512, opmask) == 0x440);
+  static_assert(offsetof(xstate_avx512, zmm_hi256) == 0x480);
+  static_assert(offsetof(xstate_avx512, hi16_zmm) == 0x680);
+  static_assert(sizeof(xstate_avx512) == 2696);
+
   ///< The order of these must match the GNU ordering
   enum ContextRegs {
     FEX_REG_R8 = 0,

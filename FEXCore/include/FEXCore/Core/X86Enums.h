@@ -48,8 +48,52 @@ enum X86Reg : uint32_t {
   REG_MM_5 = 37,
   REG_MM_6 = 38,
   REG_MM_7 = 39,
+  REG_XMM_16 = 40,
+  REG_XMM_17 = 41,
+  REG_XMM_18 = 42,
+  REG_XMM_19 = 43,
+  REG_XMM_20 = 44,
+  REG_XMM_21 = 45,
+  REG_XMM_22 = 46,
+  REG_XMM_23 = 47,
+  REG_XMM_24 = 48,
+  REG_XMM_25 = 49,
+  REG_XMM_26 = 50,
+  REG_XMM_27 = 51,
+  REG_XMM_28 = 52,
+  REG_XMM_29 = 53,
+  REG_XMM_30 = 54,
+  REG_XMM_31 = 55,
+  REG_K_0 = 56,
+  REG_K_1 = 57,
+  REG_K_2 = 58,
+  REG_K_3 = 59,
+  REG_K_4 = 60,
+  REG_K_5 = 61,
+  REG_K_6 = 62,
+  REG_K_7 = 63,
   REG_INVALID = 255,
 };
+
+constexpr bool IsXMMReg(uint32_t Reg) {
+  return (Reg >= REG_XMM_0 && Reg <= REG_XMM_15) || (Reg >= REG_XMM_16 && Reg <= REG_XMM_31);
+}
+
+constexpr uint32_t XMMRegToIndex(uint32_t Reg) {
+  return Reg <= REG_XMM_15 ? (Reg - REG_XMM_0) : (16U + (Reg - REG_XMM_16));
+}
+
+constexpr uint32_t IndexToXMMReg(uint32_t Index) {
+  return Index < 16U ? (REG_XMM_0 + Index) : (REG_XMM_16 + (Index - 16U));
+}
+
+constexpr bool IsKReg(uint32_t Reg) {
+  return Reg >= REG_K_0 && Reg <= REG_K_7;
+}
+
+constexpr uint32_t KRegToIndex(uint32_t Reg) {
+  return Reg - REG_K_0;
+}
 /**  @} */
 
 /**

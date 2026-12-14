@@ -57,7 +57,8 @@ public:
 
   // Returns true if the host handled the signal
   // Arguments are the same as sigaction handler
-  SignalDelegator(FEXCore::Context::Context* _CTX, const std::string_view ApplicationName, bool SupportsAVX, bool SupportsSVE256);
+  SignalDelegator(FEXCore::Context::Context* _CTX, const std::string_view ApplicationName, bool SupportsAVX, bool SupportsSVE256,
+                  bool SupportsAVX512 = false);
   ~SignalDelegator() override;
 
   // Called from the signal trampoline function.
@@ -200,6 +201,7 @@ private:
   std::mutex GuestDelegatorMutex;
   bool SupportsAVX;
   bool SupportsSVE256;
+  bool SupportsAVX512;
 
   // Called from the thunk handler to handle the signal
   void HandleGuestSignal(FEX::HLE::ThreadStateObject* ThreadObject, int Signal, void* Info, void* UContext);
@@ -297,6 +299,6 @@ private:
   uint64_t GetNewSigMask(int Signal) const;
 };
 
-fextl::unique_ptr<FEX::HLE::SignalDelegator>
-CreateSignalDelegator(FEXCore::Context::Context* CTX, const std::string_view ApplicationName, bool SupportsAVX, bool SupportsSVE256);
+fextl::unique_ptr<FEX::HLE::SignalDelegator> CreateSignalDelegator(FEXCore::Context::Context* CTX, const std::string_view ApplicationName,
+                                                                   bool SupportsAVX, bool SupportsSVE256, bool SupportsAVX512 = false);
 } // namespace FEX::HLE

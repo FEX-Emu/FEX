@@ -578,8 +578,28 @@ DEF_OP(ContextClear) {
     }
   } else {
     movi(ARMEmitter::SubRegSize::i64Bit, VTMP1.Q(), 0);
-    for (size_t i = 0; i < Op->Size; i += 32) {
-      stp<ARMEmitter::IndexType::OFFSET>(VTMP1.Q(), VTMP1.Q(), STATE.R(), Op->Offset + i);
+    if (Op->Offset + Op->Size <= 1024) {
+      for (size_t i = 0; i < Op->Size; i += 32) {
+        stp<ARMEmitter::IndexType::OFFSET>(VTMP1.Q(), VTMP1.Q(), STATE.R(), Op->Offset + i);
+      }
+    } else {
+      if (Op->Offset < 4096) {
+        add(ARMEmitter::Size::i64Bit, TMP1, STATE.R(), Op->Offset);
+      } else {
+        LoadConstant(ARMEmitter::Size::i64Bit, TMP1, Op->Offset);
+        add(ARMEmitter::Size::i64Bit, TMP1, STATE.R(), TMP1);
+      }
+      for (size_t i = 0; i < Op->Size; i += 32) {
+        if (i >= 1024) {
+          add(ARMEmitter::Size::i64Bit, TMP1, TMP1, 1024);
+          size_t Remaining = Op->Size - i;
+          for (size_t j = 0; j < Remaining; j += 32) {
+            stp<ARMEmitter::IndexType::OFFSET>(VTMP1.Q(), VTMP1.Q(), TMP1, j);
+          }
+          break;
+        }
+        stp<ARMEmitter::IndexType::OFFSET>(VTMP1.Q(), VTMP1.Q(), TMP1, i);
+      }
     }
   }
 }

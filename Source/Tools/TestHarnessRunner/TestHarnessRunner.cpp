@@ -199,7 +199,8 @@ int main(int argc, char** argv, char** const envp) {
   auto CTX = FEXCore::Context::Context::CreateNewContext(HostFeatures);
 
 #ifndef _WIN32
-  auto SignalDelegation = FEX::HLE::CreateSignalDelegator(CTX.get(), {}, HostFeatures.SupportsAVX(), HostFeatures.SupportsSVE256());
+  auto SignalDelegation =
+    FEX::HLE::CreateSignalDelegator(CTX.get(), {}, HostFeatures.SupportsAVX(), HostFeatures.SupportsSVE256(), HostFeatures.SupportsAVX512());
 #else
   auto SignalDelegation = FEX::WindowsHandlers::CreateSignalDelegator();
 #endif
@@ -251,6 +252,11 @@ int main(int argc, char** argv, char** const envp) {
   const bool SupportsAVXVNNIINT8 = Feature.Feat_avx_vnni_int8;
   const bool SupportsAVXVNNIINT16 = Feature.Feat_avx_vnni_int16;
   const bool SupportsCMPCCXADD = Feature.Feat_cmpccxadd;
+  const bool SupportsAVX512F = Feature.Feat_avx512f;
+  const bool SupportsAVX512CD = Feature.Feat_avx512cd;
+  const bool SupportsAVX512DQ = Feature.Feat_avx512dq;
+  const bool SupportsAVX512BW = Feature.Feat_avx512bw;
+  const bool SupportsAVX512VL = Feature.Feat_avx512vl;
 
   TestUnsupported |=
     (!Supports3DNow && Loader.Requires3DNow()) || (!SupportsSSE4A && Loader.RequiresSSE4A()) || (!SupportsBMI1 && Loader.RequiresBMI1()) ||
@@ -267,6 +273,11 @@ int main(int argc, char** argv, char** const envp) {
   TestUnsupported |= !SupportsAVXVNNIINT8 && Loader.RequiresAVXVNNIINT8();
   TestUnsupported |= !SupportsAVXVNNIINT16 && Loader.RequiresAVXVNNIINT16();
   TestUnsupported |= !SupportsCMPCCXADD && Loader.RequiresCMPCCXADD();
+  TestUnsupported |= !SupportsAVX512F && Loader.RequiresAVX512F();
+  TestUnsupported |= !SupportsAVX512CD && Loader.RequiresAVX512CD();
+  TestUnsupported |= !SupportsAVX512DQ && Loader.RequiresAVX512DQ();
+  TestUnsupported |= !SupportsAVX512BW && Loader.RequiresAVX512BW();
+  TestUnsupported |= !SupportsAVX512VL && Loader.RequiresAVX512VL();
 
 #ifdef _WIN32
   TestUnsupported |= Loader.RequiresLinux();

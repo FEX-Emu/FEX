@@ -95,6 +95,11 @@ class HostFeatures(Flag) :
     FEATURE_AVX_IFMA = (1 << 29)
     FEATURE_SHA512 = (1 << 30)
     FEATURE_CMPCCXADD = (1 << 31)
+    FEATURE_AVX512F = (1 << 32)
+    FEATURE_AVX512CD = (1 << 33)
+    FEATURE_AVX512DQ = (1 << 34)
+    FEATURE_AVX512BW = (1 << 35)
+    FEATURE_AVX512VL = (1 << 36)
 
 RegStringLookup = {
     "NONE":  Regs.REG_NONE,
@@ -189,6 +194,11 @@ HostFeaturesLookup = {
     "AVX_IFMA" : HostFeatures.FEATURE_AVX_IFMA,
     "SHA512" : HostFeatures.FEATURE_SHA512,
     "CMPCCXADD": HostFeatures.FEATURE_CMPCCXADD,
+    "AVX512F": HostFeatures.FEATURE_AVX512F,
+    "AVX512CD": HostFeatures.FEATURE_AVX512CD,
+    "AVX512DQ": HostFeatures.FEATURE_AVX512DQ,
+    "AVX512BW": HostFeatures.FEATURE_AVX512BW,
+    "AVX512VL": HostFeatures.FEATURE_AVX512VL,
 }
 
 def parse_hexstring(s):
@@ -375,10 +385,10 @@ def parse_json(json_text, output_file):
     config_file.write(struct.pack('Q', OptionEntryPoint))
     config_file.write(struct.pack('I', OptionABI.value))
     config_file.write(struct.pack('I', OptionMode.value))
-    config_file.write(struct.pack('I', OptionHostFeatures.value))
+    config_file.write(struct.pack('Q', OptionHostFeatures.value))
 
     # Total length of header, including offsets/counts below
-    headerLength = (8 * 4) + (4 * 3) + (4 * 8)
+    headerLength = (8 * 5) + (4 * 2) + (4 * 8)
     offset = headerLength
 
     #  memory regions offset/count

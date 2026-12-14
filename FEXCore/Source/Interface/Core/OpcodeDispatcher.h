@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Interface/Core/Frontend.h"
+#include "Interface/Core/Interpreter/Fallbacks/AVX512Fallbacks.h"
 #include "Interface/Core/X86Tables/X86Tables.h"
 #include "Interface/Core/Addressing.h"
 #include "Interface/Context/Context.h"
@@ -1175,6 +1176,115 @@ public:
 
   // End of AVX 128-bit implementation
 
+  // AVX-512 (x86-64-v4: F, CD, DQ, BW, VL) implementation
+  struct ZMMQuad {
+    Ref Lanes[4] {};
+  };
+
+  uint8_t AVX512_GetVectorBytes(X86Tables::DecodedOp Op) const;
+  uint8_t AVX512_GetNumLanes(X86Tables::DecodedOp Op) const;
+  Ref AVX512_LoadKReg(uint32_t Reg);
+  void AVX512_StoreKReg(uint32_t Reg, Ref Val);
+  ZMMQuad AVX512_LoadZMMReg(uint32_t Reg, uint8_t NumLanes);
+  void AVX512_StoreZMMReg(uint32_t Reg, const ZMMQuad& Val, uint8_t NumLanes);
+  ZMMQuad AVX512_LoadZMMMem(X86Tables::DecodedOp Op, const X86Tables::DecodedOperand& Operand, uint8_t NumLanes, uint8_t TotalBytes,
+                            IR::OpSize ElemSize, bool MaskedLoad, Ref KMask, bool AllOrNothingMask = false);
+  ZMMQuad AVX512_LoadZMMOperand(X86Tables::DecodedOp Op, const X86Tables::DecodedOperand& Operand, uint8_t NumLanes, IR::OpSize ElemSize,
+                                bool MaskedLoad = false, Ref KMask = nullptr, bool AllOrNothingMask = false);
+  void AVX512_StoreZMMMem(X86Tables::DecodedOp Op, const X86Tables::DecodedOperand& Operand, const ZMMQuad& Val, uint8_t NumLanes,
+                          uint8_t TotalBytes, IR::OpSize ElemSize, Ref KMask);
+  Ref AVX512_MaskLane(Ref NewVal, Ref OldVal, Ref KMask, uint8_t LaneIdx, IR::OpSize ElemSize, bool Zeroing);
+  ZMMQuad AVX512_ApplyWriteMask(X86Tables::DecodedOp Op, const ZMMQuad& Computed, uint8_t NumLanes, IR::OpSize ElemSize, Ref KMask);
+  Ref AVX512_ExpandLaneMask(Ref KMask, uint8_t LaneIdx, IR::OpSize ElemSize);
+  Ref AVX512_ExtractLaneCmpBits(Ref CmpVec, IR::OpSize ElemSize);
+
+  // Opmask (VEX-encoded K*) instructions
+  void AVX512_KBinary(OpcodeArgs, uint8_t OpKind, bool IsByteOrDword);
+  void AVX512_KNOT(OpcodeArgs, bool IsByteOrDword);
+  void AVX512_KUNPCK(OpcodeArgs, bool IsBW);
+  void AVX512_KSHIFT(OpcodeArgs, bool IsLeft, bool IsDwordOrQword);
+  void AVX512_KTest(OpcodeArgs, bool IsKTEST, bool IsByteOrDword);
+  void AVX512_KMOV(OpcodeArgs, uint8_t Mode, bool IsByteOrDword);
+
+  // EVEX Moves & Subvector Moves
+  void AVX512_VMOV(OpcodeArgs, IR::OpSize ElemSize, bool IsStoreForm, bool NonTemporal);
+  void AVX512_VMOVScalar(OpcodeArgs, IR::OpSize ElemSize, bool IsStoreForm);
+  void AVX512_VMOVDQ(OpcodeArgs, IR::OpSize ElemSize, uint8_t Form);
+  void AVX512_VMOVLP_HP(OpcodeArgs, bool IsHigh, bool IsStore);
+  void AVX512_VMOVDUP(OpcodeArgs, uint8_t Mode);
+
+  // EVEX Broadcasts, Inserts, Extracts
+  void AVX512_VPBROADCAST(OpcodeArgs, IR::OpSize ElemSize, bool FromGPR);
+  void AVX512_VBROADCASTSubVec(OpcodeArgs, uint8_t SubVecBytes, IR::OpSize ElemSize);
+  void AVX512_VINSERTSubVec(OpcodeArgs, uint8_t SubVecBytes, IR::OpSize ElemSize);
+  void AVX512_VEXTRACTSubVec(OpcodeArgs, uint8_t SubVecBytes, IR::OpSize ElemSize);
+  void AVX512_VINSERTPS(OpcodeArgs);
+  void AVX512_VPINSR(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VPEXTR(OpcodeArgs, IR::OpSize ElemSize);
+
+  // EVEX Integer ALU, Logic, Ternary, Shifts, Rotates, Compare, Test, Mask-Convert
+  void AVX512_IntBinaryALU(OpcodeArgs, IROps IROp, IR::OpSize ElemSize);
+  void AVX512_VPANDN(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VPMULLQ(OpcodeArgs);
+  void AVX512_VPMULHW(OpcodeArgs, bool Signed);
+  void AVX512_VPMULHRSW(OpcodeArgs);
+  void AVX512_VPMULDQ(OpcodeArgs, bool Signed);
+  void AVX512_VPMADDWD(OpcodeArgs);
+  void AVX512_VPMADDUBSW(OpcodeArgs);
+  void AVX512_VPSADBW(OpcodeArgs);
+  void AVX512_VDBPSADBW(OpcodeArgs);
+  void AVX512_VPABS(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VPLZCNT(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VPCONFLICT(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VPTERNLOG(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_ShiftImm(OpcodeArgs, IROps ShiftOp, IR::OpSize ElemSize);
+  void AVX512_ShiftCount(OpcodeArgs, IROps ShiftOp, IR::OpSize ElemSize);
+  void AVX512_ShiftVar(OpcodeArgs, IROps ShiftOp, IR::OpSize ElemSize);
+  void AVX512_RotateImm(OpcodeArgs, bool IsLeft, IR::OpSize ElemSize);
+  void AVX512_RotateVar(OpcodeArgs, bool IsLeft, IR::OpSize ElemSize);
+  void AVX512_ByteShift(OpcodeArgs, bool IsLeft);
+  void AVX512_IntCmp(OpcodeArgs, IR::OpSize ElemSize, bool IsUnsigned, int8_t FixedPred);
+  void AVX512_IntTest(OpcodeArgs, IR::OpSize ElemSize, bool IsNand);
+  void AVX512_VPMOVVec2Mask(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VPMOVMask2Vec(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VPBROADCASTMask(OpcodeArgs, IR::OpSize ElemSize);
+
+  // EVEX Extend, Truncate, Pack, Unpack, Shuffle, Permute, Blend, Compress, Expand, Gather, Scatter
+  void AVX512_VPMOVExtend(OpcodeArgs, IR::OpSize SrcElemSize, IR::OpSize DstElemSize, bool Signed);
+  void AVX512_VPMOVTrunc(OpcodeArgs, IR::OpSize SrcElemSize, IR::OpSize DstElemSize, uint8_t SatMode);
+  void AVX512_VPACK(OpcodeArgs, IR::OpSize SrcElemSize, bool Signed);
+  void AVX512_VPUNPCK(OpcodeArgs, IR::OpSize ElemSize, bool IsHigh);
+  void AVX512_VPSHUFB(OpcodeArgs);
+  void AVX512_VPSHUFW(OpcodeArgs, bool IsHigh);
+  void AVX512_VPERMILImm(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VPERMILReg(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VSHUF(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VSHUF128(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VPALIGNR(OpcodeArgs);
+  void AVX512_VALIGN(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VPERM64Imm(OpcodeArgs);
+  void AVX512_VPERMReg(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VPERM2(OpcodeArgs, IR::OpSize ElemSize, bool IsI2);
+  void AVX512_VPBLENDM(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VEXPAND(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VCOMPRESS(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VGATHER(OpcodeArgs, IR::OpSize IdxSize, IR::OpSize DataSize);
+  void AVX512_VSCATTER(OpcodeArgs, IR::OpSize IdxSize, IR::OpSize DataSize);
+
+  // EVEX Floating-Point ALU, FMA, Compare, Class, Convert, Special Math
+  void AVX512_FPALU(OpcodeArgs, CPU::AVX512FPALUOp ALUOp, IR::OpSize ElemSize);
+  void AVX512_FPScalarALU(OpcodeArgs, CPU::AVX512FPALUOp ALUOp, IR::OpSize ElemSize);
+  void AVX512_VFMA(OpcodeArgs, CPU::AVX512FMAOp FMAOp, IR::OpSize ElemSize, uint8_t A, uint8_t B, uint8_t C, bool IsScalar);
+  void AVX512_VCMP(OpcodeArgs, IR::OpSize ElemSize, bool IsScalar);
+  void AVX512_VCOMIS(OpcodeArgs, IR::OpSize ElemSize);
+  void AVX512_VFPCLASS(OpcodeArgs, IR::OpSize ElemSize, bool IsScalar);
+  void AVX512_SpecialFP(OpcodeArgs, CPU::AVX512FallbackOp FBOp, IR::OpSize ElemSize, bool IsScalar, uint8_t NumSrcs);
+  void AVX512_VCVTVector(OpcodeArgs, CPU::AVX512CvtOp CvtOp, bool Trunc);
+  void AVX512_VCVTScalar2GPR(OpcodeArgs, IR::OpSize FPSize, bool IsUnsigned, bool Trunc);
+  void AVX512_VCVTGPR2Scalar(OpcodeArgs, IR::OpSize FPSize, bool IsUnsigned);
+  void AVX512_VCVTScalarFP2FP(OpcodeArgs, IR::OpSize SrcSize, IR::OpSize DstSize);
+  // End of AVX-512 implementation
+
   // AVX 256-bit operations
   void StoreResult_WithAVXInsert(VectorOpType Type, RegClass Class, FEXCore::X86Tables::DecodedOp Op, Ref Value,
                                  IR::OpSize Align = IR::OpSize::iInvalid, MemoryAccessType AccessType = MemoryAccessType::DEFAULT) {
@@ -1200,6 +1310,18 @@ public:
       return;
     }
     StoreXMMRegister(XMM, Value);
+    if (Type == VectorOpType::AVX) {
+      ZeroZMMHi256(XMM);
+    }
+  }
+
+  void ZeroZMMHi256(uint32_t Reg) {
+    if (CTX->HostFeatures.SupportsAVX512() && Reg < 16) {
+      Ref Zero = LoadZeroVector(OpSize::i128Bit);
+      const uint32_t BaseOffset = offsetof(FEXCore::Core::CPUState, zmm_hi256) + Reg * 32;
+      _StoreContextFPR(OpSize::i128Bit, Zero, BaseOffset);
+      _StoreContextFPR(OpSize::i128Bit, Zero, BaseOffset + 16);
+    }
   }
 
   void AVXVectorALUOp(OpcodeArgs, IROps IROp, IR::OpSize ElementSize);
@@ -1600,15 +1722,24 @@ private:
   void SaveSSEState(Ref MemBase);
   void SaveMXCSRState(Ref MemBase);
   void SaveAVXState(Ref MemBase);
+  void SaveOpmaskState(Ref MemBase);
+  void SaveZMMHi256State(Ref MemBase);
+  void SaveHi16ZMMState(Ref MemBase);
 
   void XRstorOpImpl(OpcodeArgs);
   void RestoreX87State(OpcodeArgs, Ref MemBase);
   void RestoreSSEState(Ref MemBase);
   void RestoreMXCSRState(Ref MXCSR);
   void RestoreAVXState(Ref MemBase);
+  void RestoreOpmaskState(Ref MemBase);
+  void RestoreZMMHi256State(Ref MemBase);
+  void RestoreHi16ZMMState(Ref MemBase);
   void DefaultX87State(OpcodeArgs);
   void DefaultSSEState();
   void DefaultAVXState();
+  void DefaultOpmaskState();
+  void DefaultZMMHi256State();
+  void DefaultHi16ZMMState();
 
   Ref GetMXCSR();
 
@@ -2803,7 +2934,7 @@ private:
   }
 
   Ref VZeroExtendOperand(OpSize Size, X86Tables::DecodedOperand Op, Ref Value) {
-    bool IsMMX = Op.IsGPR() && Op.Data.GPR.GPR >= X86State::REG_MM_0;
+    bool IsMMX = Op.IsGPR() && Op.Data.GPR.GPR >= X86State::REG_MM_0 && Op.Data.GPR.GPR <= X86State::REG_MM_7;
     bool AlreadyExtended = Op.IsGPRDirect() || Op.IsGPRIndirect() || IsMMX;
 
     return AlreadyExtended ? Value : _VMov(Size, Value);

@@ -496,6 +496,29 @@ void Arm64JITCore::Op_Unhandled(const IR::IROp_Header* IROp, IR::Ref Node) {
       ldr<ARMEmitter::IndexType::POST>(ARMEmitter::XReg::lr, ARMEmitter::Reg::rsp, 16);
       FillI32Result();
     } break;
+    case FABI_V128_V128_V128_V128_I32: {
+      const auto Op = IROp->C<IR::IROp_AVX512FallbackV128>();
+      const auto Src0 = GetVReg(Op->V0);
+      const auto Src1 = GetVReg(Op->V1);
+      const auto Src2 = GetVReg(Op->V2);
+
+      ldr(TMP4, FALLBACK_HANDLER_OFFSET(Info.HandlerIndex, ABIHandler));
+      ldr(TMP1, FALLBACK_HANDLER_OFFSET(Info.HandlerIndex, Func));
+
+      sub(ARMEmitter::Size::i64Bit, ARMEmitter::Reg::rsp, ARMEmitter::Reg::rsp, 32);
+      stp<ARMEmitter::IndexType::OFFSET>(TMP1, ARMEmitter::XReg::lr, ARMEmitter::Reg::rsp, 0);
+      str(Src2.Q(), ARMEmitter::Reg::rsp, 16);
+
+      mov(VTMP1.Q(), Src0.Q());
+      mov(VTMP2.Q(), Src1.Q());
+      LoadConstant(ARMEmitter::Size::i32Bit, TMP1, Op->Control);
+
+      blr(TMP4);
+
+      ldr(ARMEmitter::XReg::lr, ARMEmitter::Reg::rsp, 8);
+      add(ARMEmitter::Size::i64Bit, ARMEmitter::Reg::rsp, ARMEmitter::Reg::rsp, 32);
+      FillF80Result();
+    } break;
     case FABI_UNKNOWN:
     default:
 #if defined(ASSERTIONS_ENABLED) && ASSERTIONS_ENABLED

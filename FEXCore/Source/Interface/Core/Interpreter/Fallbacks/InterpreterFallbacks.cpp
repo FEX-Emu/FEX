@@ -4,6 +4,7 @@
 #include "Interface/Core/Interpreter/InterpreterOps.h"
 #include "Interface/Core/Interpreter/Fallbacks/F80Fallbacks.h"
 #include "Interface/Core/Interpreter/Fallbacks/VectorFallbacks.h"
+#include "Interface/Core/Interpreter/Fallbacks/AVX512Fallbacks.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -105,6 +106,10 @@ void InterpreterOps::FillFallbackIndexPointers(Core::FallbackABIInfo* Info, uint
                                     reinterpret_cast<uint64_t>(&FEXCore::CPU::OpHandlers<IR::OP_VPCMPESTRX>::handle)};
   Info[Core::OPINDEX_VPCMPISTRX] = {ABIHandlers[FABI_I32_V128_V128_I16],
                                     reinterpret_cast<uint64_t>(&FEXCore::CPU::OpHandlers<IR::OP_VPCMPISTRX>::handle)};
+
+  // AVX-512 128-bit lane helper
+  Info[Core::OPINDEX_AVX512FALLBACKV128] = {ABIHandlers[FABI_V128_V128_V128_V128_I32],
+                                            reinterpret_cast<uint64_t>(&FEXCore::CPU::OpHandlers<IR::OP_AVX512FALLBACKV128>::handle)};
 }
 
 bool InterpreterOps::GetFallbackHandler(const IR::IROp_Header* IROp, FallbackInfo* Info) {
@@ -272,6 +277,9 @@ bool InterpreterOps::GetFallbackHandler(const IR::IROp_Header* IROp, FallbackInf
   // SSE4.2 Fallbacks
   case IR::OP_VPCMPESTRX: *Info = {FABI_I32_I64_I64_V128_V128_I16, Core::OPINDEX_VPCMPESTRX}; return true;
   case IR::OP_VPCMPISTRX: *Info = {FABI_I32_V128_V128_I16, Core::OPINDEX_VPCMPISTRX}; return true;
+
+  // AVX-512 Fallbacks
+  case IR::OP_AVX512FALLBACKV128: *Info = {FABI_V128_V128_V128_V128_I32, Core::OPINDEX_AVX512FALLBACKV128}; return true;
 
   default: break;
   }

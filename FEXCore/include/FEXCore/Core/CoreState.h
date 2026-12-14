@@ -231,6 +231,14 @@ struct alignas(64) CPUState {
   // Debug register 7 is the control register.
   uint64_t Dr7 {};
 
+  // AVX-512 extended register state:
+  // - zmm_hi256: bits [511:256] of ZMM0-ZMM15 (two 128-bit lanes per register)
+  // - zmm_hi16: full 512 bits of ZMM16-ZMM31 (four 128-bit lanes per register)
+  // - kregs: opmask registers k0-k7 (64 bits each)
+  alignas(64) uint64_t zmm_hi256[16][4] {};
+  alignas(64) uint64_t zmm_hi16[16][8] {};
+  alignas(64) uint64_t kregs[8] {};
+
   // PF/AF are statically mapped as-if they were r16/r17 (which do not exist in
   // x86 otherwise). This allows a straightforward mapping for SRA.
   static constexpr uint8_t PF_AS_GREG = 16;
@@ -249,6 +257,10 @@ struct alignas(64) CPUState {
   static constexpr size_t NUM_FLAGS = sizeof(flags) / FLAG_SIZE;
   static constexpr size_t NUM_GPRS = sizeof(gregs) / GPR_REG_SIZE;
   static constexpr size_t NUM_XMMS = sizeof(xmm) / XMM_AVX_REG_SIZE;
+  static constexpr size_t NUM_ZMMS = 32;
+  static constexpr size_t NUM_KREGS = 8;
+  static constexpr size_t ZMM_REG_SIZE = 64;
+  static constexpr size_t KREG_SIZE = sizeof(kregs[0]);
   static constexpr size_t NUM_MMS = sizeof(mm) / MM_REG_SIZE;
   CPUState() {
 #ifndef NDEBUG
@@ -291,6 +303,9 @@ static_assert(std::is_trivially_copyable_v<CPUState>, "Needs to be trivial");
 static_assert(std::is_standard_layout_v<CPUState>, "This needs to be standard layout");
 static_assert(alignof(CPUState) == 64, "CPUState needs to be 64-byte aligned!");
 static_assert(offsetof(CPUState, avx_high) % 64 == 0, "avx_high needs to be 64-byte aligned!");
+static_assert(offsetof(CPUState, zmm_hi256) % 64 == 0, "zmm_hi256 needs to be 64-byte aligned!");
+static_assert(offsetof(CPUState, zmm_hi16) % 64 == 0, "zmm_hi16 needs to be 64-byte aligned!");
+static_assert(offsetof(CPUState, kregs) % 64 == 0, "kregs needs to be 64-byte aligned!");
 static_assert(offsetof(CPUState, xmm) % 32 == 0, "xmm needs to be 256-bit aligned!");
 static_assert(offsetof(CPUState, mm) % 16 == 0, "mm needs to be 128-bit aligned!");
 static_assert(offsetof(CPUState, gregs[15]) <= 504, "gregs maximum offset must be <= 504 for ldp/stp to work");
@@ -362,6 +377,9 @@ enum FallbackHandlerIndex {
   // SSE4.2 string instructions
   OPINDEX_VPCMPESTRX,
   OPINDEX_VPCMPISTRX,
+
+  // AVX-512 128-bit lane helper
+  OPINDEX_AVX512FALLBACKV128,
 
   // Maximum
   OPINDEX_MAX,

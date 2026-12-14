@@ -2707,6 +2707,13 @@
         "DestSize": "OpSize::i32Bit",
         "JITDispatch": false
       },
+      "FPR = AVX512FallbackV128 FPR:$V0, FPR:$V1, FPR:$V2, u32:$Control": {
+        "Desc": [
+          "Executes an AVX-512 128-bit lane floating-point/conversion helper via fallback ABI."
+        ],
+        "DestSize": "OpSize::i128Bit",
+        "JITDispatch": false
+      },
       "FPR = VFCADD OpSize:#RegisterSize, OpSize:#ElementSize, FPR:$Vector1, FPR:$Vector2, u16:$Rotate": {
         "DestSize": "RegisterSize",
         "ElementSize": "ElementSize"

@@ -254,10 +254,12 @@ public:
           }
 
           if (State1) {
-            CheckGPRs(fextl::fmt::format("Core1: {}: ", Name), State1Data[j], RegData->RegValues[j]);
+            const uint64_t Actual1 = (NameIndex >= 17 && NameIndex < 33 && j >= 4) ? State1->zmm_hi256[NameIndex - 17][j - 4] : State1Data[j];
+            CheckGPRs(fextl::fmt::format("Core1: {}: ", Name), Actual1, RegData->RegValues[j]);
           }
           if (State2) {
-            CheckGPRs(fextl::fmt::format("Core2: {}: ", Name), State2Data[j], RegData->RegValues[j]);
+            const uint64_t Actual2 = (NameIndex >= 17 && NameIndex < 33 && j >= 4) ? State2->zmm_hi256[NameIndex - 17][j - 4] : State2Data[j];
+            CheckGPRs(fextl::fmt::format("Core2: {}: ", Name), Actual2, RegData->RegValues[j]);
           }
         }
 
@@ -295,40 +297,45 @@ public:
     return BaseConfig.OptionMode == 1;
   }
 
-  enum HostFeatures {
+  enum HostFeatures : uint64_t {
     FEATURE_ANY = 0,
-    FEATURE_3DNOW = (1 << 0),
-    FEATURE_SSE4A = (1 << 1),
-    FEATURE_AVX = (1 << 2),
-    FEATURE_RAND = (1 << 3),
-    FEATURE_SHA = (1 << 4),
-    FEATURE_CLZERO = (1 << 5),
-    FEATURE_BMI1 = (1 << 6),
-    FEATURE_BMI2 = (1 << 7),
-    FEATURE_CLWB = (1 << 8),
-    FEATURE_LINUX = (1 << 9),
-    FEATURE_AES256 = (1 << 10),
-    FEATURE_AFP = (1 << 11),
-    FEATURE_SSSE3 = (1 << 12),
-    FEATURE_SSE4_1 = (1 << 13),
-    FEATURE_SSE4_2 = (1 << 14),
-    FEATURE_AES = (1 << 15),
-    FEATURE_PCLMUL = (1 << 16),
-    FEATURE_MOVBE = (1 << 17),
-    FEATURE_ADX = (1 << 18),
-    FEATURE_XSAVE = (1 << 19),
-    FEATURE_RDPID = (1 << 20),
-    FEATURE_CLFLOPT = (1 << 21),
-    FEATURE_FSGSBASE = (1 << 22),
-    FEATURE_EMMI = (1 << 23),
-    FEATURE_AVX_VNNI = (1 << 24),
-    FEATURE_SERIALIZE = (1 << 25),
-    FEATURE_AVX_NE_CONVERT = (1 << 26),
-    FEATURE_AVX_VNNI_INT8 = (1 << 27),
-    FEATURE_AVX_VNNI_INT16 = (1 << 28),
-    FEATURE_AVX_IFMA = (1 << 29),
-    FEATURE_SHA512 = (1 << 30),
-    FEATURE_CMPCCXADD = (1 << 31),
+    FEATURE_3DNOW = (1ULL << 0),
+    FEATURE_SSE4A = (1ULL << 1),
+    FEATURE_AVX = (1ULL << 2),
+    FEATURE_RAND = (1ULL << 3),
+    FEATURE_SHA = (1ULL << 4),
+    FEATURE_CLZERO = (1ULL << 5),
+    FEATURE_BMI1 = (1ULL << 6),
+    FEATURE_BMI2 = (1ULL << 7),
+    FEATURE_CLWB = (1ULL << 8),
+    FEATURE_LINUX = (1ULL << 9),
+    FEATURE_AES256 = (1ULL << 10),
+    FEATURE_AFP = (1ULL << 11),
+    FEATURE_SSSE3 = (1ULL << 12),
+    FEATURE_SSE4_1 = (1ULL << 13),
+    FEATURE_SSE4_2 = (1ULL << 14),
+    FEATURE_AES = (1ULL << 15),
+    FEATURE_PCLMUL = (1ULL << 16),
+    FEATURE_MOVBE = (1ULL << 17),
+    FEATURE_ADX = (1ULL << 18),
+    FEATURE_XSAVE = (1ULL << 19),
+    FEATURE_RDPID = (1ULL << 20),
+    FEATURE_CLFLOPT = (1ULL << 21),
+    FEATURE_FSGSBASE = (1ULL << 22),
+    FEATURE_EMMI = (1ULL << 23),
+    FEATURE_AVX_VNNI = (1ULL << 24),
+    FEATURE_SERIALIZE = (1ULL << 25),
+    FEATURE_AVX_NE_CONVERT = (1ULL << 26),
+    FEATURE_AVX_VNNI_INT8 = (1ULL << 27),
+    FEATURE_AVX_VNNI_INT16 = (1ULL << 28),
+    FEATURE_AVX_IFMA = (1ULL << 29),
+    FEATURE_SHA512 = (1ULL << 30),
+    FEATURE_CMPCCXADD = (1ULL << 31),
+    FEATURE_AVX512F = (1ULL << 32),
+    FEATURE_AVX512CD = (1ULL << 33),
+    FEATURE_AVX512DQ = (1ULL << 34),
+    FEATURE_AVX512BW = (1ULL << 35),
+    FEATURE_AVX512VL = (1ULL << 36),
   };
 
   bool Requires3DNow() const {
@@ -427,6 +434,21 @@ public:
   bool RequiresCMPCCXADD() const {
     return BaseConfig.OptionHostFeatures & HostFeatures::FEATURE_CMPCCXADD;
   }
+  bool RequiresAVX512F() const {
+    return BaseConfig.OptionHostFeatures & HostFeatures::FEATURE_AVX512F;
+  }
+  bool RequiresAVX512CD() const {
+    return BaseConfig.OptionHostFeatures & HostFeatures::FEATURE_AVX512CD;
+  }
+  bool RequiresAVX512DQ() const {
+    return BaseConfig.OptionHostFeatures & HostFeatures::FEATURE_AVX512DQ;
+  }
+  bool RequiresAVX512BW() const {
+    return BaseConfig.OptionHostFeatures & HostFeatures::FEATURE_AVX512BW;
+  }
+  bool RequiresAVX512VL() const {
+    return BaseConfig.OptionHostFeatures & HostFeatures::FEATURE_AVX512VL;
+  }
 
 private:
   FEX_CONFIG_OPT(ConfigDumpGPRs, DUMPGPRS);
@@ -438,7 +460,7 @@ private:
     uint64_t OptionEntryPoint;
     uint32_t OptionABI;
     uint32_t OptionMode;
-    uint32_t OptionHostFeatures;
+    uint64_t OptionHostFeatures;
     uint32_t OptionMemoryRegionOffset;
     uint32_t OptionMemoryRegionCount;
     uint32_t OptionRegDataOffset;
@@ -657,6 +679,21 @@ public:
   }
   bool RequiresCMPCCXADD() const {
     return Config.RequiresCMPCCXADD();
+  }
+  bool RequiresAVX512F() const {
+    return Config.RequiresAVX512F();
+  }
+  bool RequiresAVX512CD() const {
+    return Config.RequiresAVX512CD();
+  }
+  bool RequiresAVX512DQ() const {
+    return Config.RequiresAVX512DQ();
+  }
+  bool RequiresAVX512BW() const {
+    return Config.RequiresAVX512BW();
+  }
+  bool RequiresAVX512VL() const {
+    return Config.RequiresAVX512VL();
   }
 
 private:

@@ -103,7 +103,7 @@ static uint32_t ConvertSignalToError(void* ucontext, int Signal, siginfo_t* Host
 }
 
 template<typename T>
-static void SetXStateInfo(T* xstate, bool is_avx_enabled) {
+static void SetXStateInfo(T* xstate, bool is_avx_enabled, bool is_avx512_enabled = false) {
   auto* fpstate = &xstate->fpstate;
 
   fpstate->sw_reserved.magic1 = is_avx_enabled ? FEXCore::x86_64::fpx_sw_bytes::FP_XSTATE_MAGIC_1 : 0;
@@ -112,6 +112,11 @@ static void SetXStateInfo(T* xstate, bool is_avx_enabled) {
   fpstate->sw_reserved.xfeatures |= FEXCore::x86_64::fpx_sw_bytes::FEATURE_FP | FEXCore::x86_64::fpx_sw_bytes::FEATURE_SSE;
   if (is_avx_enabled) {
     fpstate->sw_reserved.xfeatures |= FEXCore::x86_64::fpx_sw_bytes::FEATURE_YMM;
+  }
+  if (is_avx512_enabled) {
+    fpstate->sw_reserved.xfeatures |= FEXCore::x86_64::fpx_sw_bytes::FEATURE_OPMASK |
+                                      FEXCore::x86_64::fpx_sw_bytes::FEATURE_ZMM_Hi256 |
+                                      FEXCore::x86_64::fpx_sw_bytes::FEATURE_Hi16_ZMM;
   }
 
   fpstate->sw_reserved.xstate_size = fpstate->sw_reserved.extended_size;
@@ -174,7 +179,13 @@ void SignalDelegator::RestoreFrame_x64(FEXCore::Core::InternalThreadState* Threa
     auto* xstate = reinterpret_cast<FEXCore::x86_64::xstate*>(guest_uctx->uc_mcontext.fpregs);
     auto* fpstate = &xstate->fpstate;
 
-    if (SupportsAVX) {
+    if (SupportsAVX512) {
+      auto* xstate512 = reinterpret_cast<FEXCore::x86_64::xstate_avx512*>(guest_uctx->uc_mcontext.fpregs);
+      CTX->SetXMMRegistersFromState(Thread, fpstate->_xmm, xstate512->ymmh.ymmh_space);
+      memcpy(Frame->State.kregs, xstate512->opmask.kregs, sizeof(Frame->State.kregs));
+      memcpy(Frame->State.zmm_hi256, xstate512->zmm_hi256.zmm_hi256, sizeof(Frame->State.zmm_hi256));
+      memcpy(Frame->State.zmm_hi16, xstate512->hi16_zmm.hi16_zmm, sizeof(Frame->State.zmm_hi16));
+    } else if (SupportsAVX) {
       CTX->SetXMMRegistersFromState(Thread, fpstate->_xmm, xstate->ymmh.ymmh_space);
     } else {
       CTX->SetXMMRegistersFromState(Thread, fpstate->_xmm, nullptr);
@@ -400,7 +411,10 @@ uint64_t SignalDelegator::SetupFrame_x64(FEXCore::Core::InternalThreadState* Thr
 
   uint64_t HostStackLocation = NewGuestSP;
 
-  if (SupportsAVX) {
+  if (SupportsAVX512) {
+    NewGuestSP -= sizeof(FEXCore::x86_64::xstate_avx512);
+    NewGuestSP = FEXCore::AlignDown(NewGuestSP, alignof(FEXCore::x86_64::xstate_avx512));
+  } else if (SupportsAVX) {
     NewGuestSP -= sizeof(FEXCore::x86_64::xstate);
     NewGuestSP = FEXCore::AlignDown(NewGuestSP, alignof(FEXCore::x86_64::xstate));
   } else {
@@ -433,7 +447,12 @@ uint64_t SignalDelegator::SetupFrame_x64(FEXCore::Core::InternalThreadState* Thr
   // Pointer to where the fpreg memory is
   guest_uctx->uc_mcontext.fpregs = reinterpret_cast<FEXCore::x86_64::_libc_fpstate*>(FPStateLocation);
   auto* xstate = reinterpret_cast<FEXCore::x86_64::xstate*>(FPStateLocation);
-  SetXStateInfo(xstate, SupportsAVX);
+  if (SupportsAVX512) {
+    auto* xstate512 = reinterpret_cast<FEXCore::x86_64::xstate_avx512*>(FPStateLocation);
+    SetXStateInfo(xstate512, true, true);
+  } else {
+    SetXStateInfo(xstate, SupportsAVX);
+  }
 
   guest_uctx->uc_mcontext.gregs[FEXCore::x86_64::FEX_REG_RIP] = ContextBackup->OriginalRIP;
   guest_uctx->uc_mcontext.gregs[FEXCore::x86_64::FEX_REG_EFL] = eflags;
@@ -491,7 +510,13 @@ uint64_t SignalDelegator::SetupFrame_x64(FEXCore::Core::InternalThreadState* Thr
     memcpy(&fpstate->_st[i], &Frame->State.mm[modulo_i], sizeof(Frame->State.mm[0]));
   }
 
-  if (SupportsAVX) {
+  if (SupportsAVX512) {
+    auto* xstate512 = reinterpret_cast<FEXCore::x86_64::xstate_avx512*>(FPStateLocation);
+    CTX->ReconstructXMMRegisters(Thread, fpstate->_xmm, xstate512->ymmh.ymmh_space);
+    memcpy(xstate512->opmask.kregs, Frame->State.kregs, sizeof(Frame->State.kregs));
+    memcpy(xstate512->zmm_hi256.zmm_hi256, Frame->State.zmm_hi256, sizeof(Frame->State.zmm_hi256));
+    memcpy(xstate512->hi16_zmm.hi16_zmm, Frame->State.zmm_hi16, sizeof(Frame->State.zmm_hi16));
+  } else if (SupportsAVX) {
     CTX->ReconstructXMMRegisters(Thread, fpstate->_xmm, xstate->ymmh.ymmh_space);
   } else {
     CTX->ReconstructXMMRegisters(Thread, fpstate->_xmm, nullptr);

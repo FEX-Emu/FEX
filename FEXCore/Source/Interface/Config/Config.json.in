@@ -67,6 +67,8 @@
           "DISABLESVE2P1": "disablesve2p1",
           "ENABLEAVX": "enableavx",
           "DISABLEAVX": "disableavx",
+          "ENABLEAVX512": "enableavx512",
+          "DISABLEAVX512": "disableavx512",
           "ENABLEAFP": "enableafp",
           "DISABLEAFP": "disableafp",
           "ENABLELRCPC": "enablelrcpc",

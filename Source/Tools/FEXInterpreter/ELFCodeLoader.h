@@ -993,8 +993,9 @@ public:
     // 1 - FSGSBASE instructions available in CPL3
     HWCap2 = (res_7.ebx & 1) ? (1U << 1) : 0; // FSGSBase is exposed if CPUID_7_ebx[0] is set.
 
-    // We need to know if we support AVX for AT_MINSIGSTKSZ
+    // We need to know if we support AVX/AVX512 for AT_MINSIGSTKSZ
     SupportsAVX = !!(res_1.ecx & (1U << 28));
+    SupportsAVX512 = SupportsAVX && !!(res_7.ebx & (1U << 16));
   }
 
   uint64_t CalculateSignalStackSize() const {
@@ -1014,7 +1015,10 @@ public:
     if (Is64BitMode()) {
       Result += sizeof(FEXCore::x86_64::ucontext_t);
       Result = FEXCore::AlignUp(Result, alignof(FEXCore::x86_64::ucontext_t));
-      if (SupportsAVX) {
+      if (SupportsAVX512) {
+        Result += sizeof(FEXCore::x86_64::xstate_avx512);
+        Result = FEXCore::AlignUp(Result, alignof(FEXCore::x86_64::xstate_avx512));
+      } else if (SupportsAVX) {
         Result += sizeof(FEXCore::x86_64::xstate);
         Result = FEXCore::AlignUp(Result, alignof(FEXCore::x86_64::xstate));
       } else {
@@ -1059,6 +1063,7 @@ public:
   uint64_t HWCap {};
   uint64_t HWCap2 {};
   bool SupportsAVX {};
+  bool SupportsAVX512 {};
 
   auxv_t* AuxRandom {};
   auxv_t* AuxPlatform {};

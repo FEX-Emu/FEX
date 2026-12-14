@@ -144,6 +144,10 @@ private:
   constexpr static uint64_t XCR0_X87 = 1ULL << 0;
   constexpr static uint64_t XCR0_SSE = 1ULL << 1;
   constexpr static uint64_t XCR0_AVX = 1ULL << 2;
+  constexpr static uint64_t XCR0_OPMASK = 1ULL << 5;
+  constexpr static uint64_t XCR0_ZMM_HI256 = 1ULL << 6;
+  constexpr static uint64_t XCR0_HI16_ZMM = 1ULL << 7;
+  constexpr static uint64_t XCR0_AVX512 = XCR0_OPMASK | XCR0_ZMM_HI256 | XCR0_HI16_ZMM;
 
   struct FeaturesConfig {
     uint64_t SHA  : 1;
@@ -158,6 +162,10 @@ private:
 
   uint32_t SupportsAVX() const {
     return (XCR0 & XCR0_AVX) ? 1 : 0;
+  }
+
+  uint32_t SupportsAVX512() const {
+    return ((XCR0 & (XCR0_AVX | XCR0_AVX512)) == (XCR0_AVX | XCR0_AVX512)) ? 1 : 0;
   }
 
   using FunctionHandler = FEXCore::CPUID::FunctionResults (CPUIDEmu::*)(uint32_t Leaf) const;

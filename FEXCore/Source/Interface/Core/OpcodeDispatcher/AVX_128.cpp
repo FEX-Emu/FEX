@@ -100,6 +100,8 @@ void OpDispatchBuilder::AVX128_StoreResult_WithOpSize(FEXCore::X86Tables::Decode
     if (Src.High) {
       AVX128_StoreXMMRegister(gprIndex, Src.High, true);
     }
+
+    ZeroZMMHi256(gprIndex);
   } else {
     AddressMode A = DecodeAddress(Op, Operand, AccessType, false /* IsLoad */);
 
@@ -342,10 +344,16 @@ void OpDispatchBuilder::AVX128_VZERO(OpcodeArgs) {
 
     InvalidateHighAVXRegisters();
     _ContextClear(offsetof(FEXCore::Core::CPUState, avx_high), sizeof(FEXCore::Core::CPUState::avx_high[0]) * NumRegs);
+    if (CTX->HostFeatures.SupportsAVX512()) {
+      _ContextClear(offsetof(FEXCore::Core::CPUState, zmm_hi256), sizeof(FEXCore::Core::CPUState::zmm_hi256[0]) * NumRegs);
+    }
   } else {
     // Likewise, VZEROUPPER will only ever zero only up to the first 16 registers
     InvalidateHighAVXRegisters();
     _ContextClear(offsetof(FEXCore::Core::CPUState, avx_high), sizeof(FEXCore::Core::CPUState::avx_high[0]) * NumRegs);
+    if (CTX->HostFeatures.SupportsAVX512()) {
+      _ContextClear(offsetof(FEXCore::Core::CPUState, zmm_hi256), sizeof(FEXCore::Core::CPUState::zmm_hi256[0]) * NumRegs);
+    }
   }
 }
 
@@ -1279,8 +1287,9 @@ void OpDispatchBuilder::AVX128_VPCMPESTRI(OpcodeArgs) {
 void OpDispatchBuilder::AVX128_VPCMPESTRM(OpcodeArgs) {
   PCMPXSTRXOpImpl(Op, true, true, true);
 
-  ///< Zero the upper 128-bits of hardcoded YMM0
+  ///< Zero the upper bits of hardcoded YMM0/ZMM0
   AVX128_StoreXMMRegister(0, LoadZeroVector(OpSize::i128Bit), true);
+  ZeroZMMHi256(0);
 }
 
 void OpDispatchBuilder::AVX128_VPCMPISTRI(OpcodeArgs) {
@@ -1292,8 +1301,9 @@ void OpDispatchBuilder::AVX128_VPCMPISTRI(OpcodeArgs) {
 void OpDispatchBuilder::AVX128_VPCMPISTRM(OpcodeArgs) {
   PCMPXSTRXOpImpl(Op, false, true, true);
 
-  ///< Zero the upper 128-bits of hardcoded YMM0
+  ///< Zero the upper bits of hardcoded YMM0/ZMM0
   AVX128_StoreXMMRegister(0, LoadZeroVector(OpSize::i128Bit), true);
+  ZeroZMMHi256(0);
 }
 
 void OpDispatchBuilder::AVX128_PHMINPOSUW(OpcodeArgs) {

@@ -423,6 +423,7 @@ static void OverrideFeatures(FEXCore::HostFeatures* Features, uint64_t ForceSVEW
   LogMan::Throw::AFmt(!(Disable##name && Enable##name), "Disabling and Enabling CPU feature (" #name ") is mutually exclusive");
 
   ENABLE_DISABLE_OPTION(SupportsAVXInst, AVX, AVX);
+  ENABLE_DISABLE_OPTION(SupportsAVX512Inst, AVX512, AVX512);
   ENABLE_DISABLE_OPTION(ProcessFeatures.SupportsSVE128, SVE, SVE);
   ENABLE_DISABLE_OPTION(SupportsAFP, AFP, AFP);
   ENABLE_DISABLE_OPTION(SupportsRCPC, LRCPC, LRCPC);
@@ -613,6 +614,7 @@ void FetchHostFeatures(FEX::CPUFeatures& Features, FEXCore::HostFeatures& HostFe
   HostFeatures.SupportsAES = true;
   HostFeatures.SupportsCRC = true;
   HostFeatures.SupportsAVXInst = true;
+  HostFeatures.SupportsAVX512Inst = true;
   HostFeatures.SupportsSHA = true;
   HostFeatures.SupportsPMULL_128Bit = true;
   HostFeatures.SupportsAES256 = true;
@@ -636,6 +638,7 @@ void FetchHostFeatures(FEX::CPUFeatures& Features, FEXCore::HostFeatures& HostFe
 
   HostFeatures.Supports3DNow = true;
   HostFeatures.SupportsAVXInst = true;
+  HostFeatures.SupportsAVX512Inst = true;
   HostFeatures.SupportsAES256 = HostFeatures.SupportsAVX() && HostFeatures.SupportsAES;
   HostFeatures.SupportsPreserveAllABI = FEX_HAS_PRESERVE_ALL_ATTR;
   HostFeatures.PreferZVAForVZero = false;
@@ -679,6 +682,8 @@ void FetchHostFeatures(FEX::CPUFeatures& Features, FEXCore::HostFeatures& HostFe
   HostFeatures.SupportsRCPC = true;
   HostFeatures.SupportsTSOImm9 = true;
   HostFeatures.SupportsAVXInst = Feature.Feat_avx;
+  HostFeatures.SupportsAVX512Inst = Feature.Feat_avx512f && Feature.Feat_avx512dq && Feature.Feat_avx512cd &&
+                                    Feature.Feat_avx512bw && Feature.Feat_avx512vl;
   HostFeatures.SupportsSHA = Feature.Feat_sha;
   HostFeatures.SupportsPMULL_128Bit = Feature.Feat_pclmulqdq;
   HostFeatures.SupportsAES256 = Feature.Feat_aes;

@@ -43,6 +43,11 @@ struct HostFeatures {
   }
 
   [[nodiscard]]
+  bool SupportsAVX512() const {
+    return SupportsAVXInst && SupportsAVX512Inst;
+  }
+
+  [[nodiscard]]
   uint32_t DCacheSize() const {
     return 4 << DCacheLineLog2;
   }
@@ -123,8 +128,9 @@ struct HostFeatures {
   uint32_t ErrataRNDRRSBroken          : 1 {}; // [37]
   uint32_t ErrataNEPFalseDependency    : 1 {}; // [38]
   // Flag if this is InstCountCI
-  uint32_t IsInstCountCI : 1 {};  // [39]
-  uint32_t pad           : 24 {}; // [63:40]
+  uint32_t IsInstCountCI      : 1 {};  // [39]
+  uint32_t SupportsAVX512Inst : 1 {};  // [40]
+  uint32_t pad                : 23 {}; // [63:41]
 
   // This affects codegen, but it isn't machine state
   ProcessFeaturesHash ProcessFeatures {};

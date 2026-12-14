@@ -59,6 +59,7 @@ namespace DecodeFlags {
   constexpr uint32_t SIZE_64BIT = 0b100;
   constexpr uint32_t SIZE_128BIT = 0b101;
   constexpr uint32_t SIZE_256BIT = 0b110;
+  constexpr uint32_t SIZE_512BIT = 0b111;
 
   constexpr uint32_t FLAG_OPADDR_OFF = (FLAG_SIZE_SRC_OFF + 3);
   constexpr uint32_t FLAG_OPADDR_STACKSIZE = 4; // Two level deep stack
@@ -224,6 +225,17 @@ struct DecodedOperand {
   OpType Type;
 };
 
+union EVEXDecoded {
+  uint8_t Hex {};
+  struct {
+    uint8_t aaa    : 3; // Opmask register index (k0..k7)
+    uint8_t z      : 1; // Zeroing-masking (1) vs merging-masking (0)
+    uint8_t b      : 1; // Broadcast (mem) or SAE/ER (reg)
+    uint8_t LL     : 2; // Vector length (0=128, 1=256, 2=512) or Rounding Mode (when b=1 && ER)
+    uint8_t IsEVEX : 1; // 1 if decoded from EVEX prefix
+  };
+};
+
 struct DecodedInst {
   uint64_t PC;
 
@@ -241,6 +253,7 @@ struct DecodedInst {
   uint8_t SIB;
   uint8_t InstSize;
   int8_t REXIndex;
+  EVEXDecoded EVEX;
 };
 
 union ModRMDecoded {
@@ -313,6 +326,10 @@ enum InstType {
   TYPE_VEX_GROUP_14,
   TYPE_VEX_GROUP_15,
   TYPE_VEX_GROUP_17,
+
+  TYPE_EVEX_GROUP_12,
+  TYPE_EVEX_GROUP_13,
+  TYPE_EVEX_GROUP_14,
 
   TYPE_GROUP_EVEX,
 
@@ -410,7 +427,74 @@ namespace InstFlags {
   constexpr InstFlagType FLAGS_LITERAL_PATCHABLE = (1ULL << 32);
   constexpr InstFlagType FLAGS_NO_PREFIX_ORDER = (1ULL << 33);
 
-  // Flags [57..34]: Undefined
+  // Opmask register operand flags (used by both VEX K* and EVEX mask instructions)
+  constexpr InstFlagType FLAGS_SF_DST_KREG = (1ULL << 34);
+  constexpr InstFlagType FLAGS_SF_SRC_KREG = (1ULL << 35);
+  constexpr InstFlagType FLAGS_SF_VEX_KREG = (1ULL << 36);
+
+  // EVEX compressed disp8*N tuple type (4 bits: [40..37])
+  constexpr InstFlagType FLAGS_EVEX_TUPLE_OFF = 37;
+  constexpr InstFlagType FLAGS_EVEX_TUPLE_MASK = (0xFULL << FLAGS_EVEX_TUPLE_OFF);
+
+  enum EVEXTuple : uint8_t {
+    EVEX_TUPLE_1 = 0,       // Scale = 1 (byte or no memory)
+    EVEX_TUPLE_2 = 1,       // Scale = 2 (word)
+    EVEX_TUPLE_4 = 2,       // Scale = 4 (dword / T1S_32)
+    EVEX_TUPLE_8 = 3,       // Scale = 8 (qword / T1S_64 / T1F_64 / T2_32)
+    EVEX_TUPLE_16 = 4,      // Scale = 16 (Mem128 / T4_32 / T2_64)
+    EVEX_TUPLE_32 = 5,      // Scale = 32 (T8_32 / T4_64)
+    EVEX_TUPLE_FV_32 = 6,   // Full Vector 32-bit: b ? 4 : (16 << LL)
+    EVEX_TUPLE_FV_64 = 7,   // Full Vector 64-bit: b ? 8 : (16 << LL)
+    EVEX_TUPLE_HV_32 = 8,   // Half Vector 32-bit: b ? 4 : (8 << LL)
+    EVEX_TUPLE_FVM = 9,     // Full Vector Mem (no broadcast): 16 << LL
+    EVEX_TUPLE_HVM = 10,    // Half Vector Mem: 8 << LL
+    EVEX_TUPLE_QVM = 11,    // Quarter Vector Mem: 4 << LL
+    EVEX_TUPLE_OVM = 12,    // Eighth Vector Mem: 2 << LL
+    EVEX_TUPLE_MOVDDUP = 13,// MOVDDUP: LL==0 ? 8 : (16 << LL)
+  };
+
+  constexpr InstFlagType GenFlagsEVEXTuple(EVEXTuple Tuple) {
+    return static_cast<InstFlagType>(Tuple) << FLAGS_EVEX_TUPLE_OFF;
+  }
+
+  constexpr EVEXTuple GetEVEXTuple(InstFlagType Flags) {
+    return static_cast<EVEXTuple>((Flags & FLAGS_EVEX_TUPLE_MASK) >> FLAGS_EVEX_TUPLE_OFF);
+  }
+
+  constexpr uint8_t GetEVEXDisp8Scale(InstFlagType Flags, uint8_t LL, bool b) {
+    switch (GetEVEXTuple(Flags)) {
+    case EVEX_TUPLE_1: return 1;
+    case EVEX_TUPLE_2: return 2;
+    case EVEX_TUPLE_4: return 4;
+    case EVEX_TUPLE_8: return 8;
+    case EVEX_TUPLE_16: return 16;
+    case EVEX_TUPLE_32: return 32;
+    case EVEX_TUPLE_FV_32: return b ? 4 : static_cast<uint8_t>(16u << LL);
+    case EVEX_TUPLE_FV_64: return b ? 8 : static_cast<uint8_t>(16u << LL);
+    case EVEX_TUPLE_HV_32: return b ? 4 : static_cast<uint8_t>(8u << LL);
+    case EVEX_TUPLE_FVM: return static_cast<uint8_t>(16u << LL);
+    case EVEX_TUPLE_HVM: return static_cast<uint8_t>(8u << LL);
+    case EVEX_TUPLE_QVM: return static_cast<uint8_t>(4u << LL);
+    case EVEX_TUPLE_OVM: return static_cast<uint8_t>(2u << LL);
+    case EVEX_TUPLE_MOVDDUP: return LL == 0 ? 8 : static_cast<uint8_t>(16u << LL);
+    default: return 1;
+    }
+  }
+
+  // EVEX encoding and validation flags (bits [51..41])
+  constexpr InstFlagType FLAGS_EVEX_ALLOW_B = (1ULL << 41);
+  constexpr InstFlagType FLAGS_EVEX_ALLOW_ER = (1ULL << 42);
+  constexpr InstFlagType FLAGS_EVEX_ALLOW_SAE = (1ULL << 43);
+  constexpr InstFlagType FLAGS_EVEX_NO_ZEROING = (1ULL << 44);
+  constexpr InstFlagType FLAGS_EVEX_NO_MASK = (1ULL << 45);
+  constexpr InstFlagType FLAGS_EVEX_MUST_MASK = (1ULL << 46);
+  constexpr InstFlagType FLAGS_EVEX_SCALAR = (1ULL << 47);
+  constexpr InstFlagType FLAGS_EVEX_VL_128_ONLY = (1ULL << 48);
+  constexpr InstFlagType FLAGS_EVEX_VL_256_512 = (1ULL << 49);
+  constexpr InstFlagType FLAGS_EVEX_VL_512_ONLY = (1ULL << 50);
+  constexpr InstFlagType FLAGS_EVEX_VVVV_REG_ONLY = (1ULL << 51);
+
+  // Flags [57..52]: Undefined
   // Flags [60..58]: Dst size
   constexpr InstFlagType FLAGS_SIZE_DST_OFF = 58;
   // Flags [63..61]: Src size
@@ -534,6 +618,12 @@ constexpr size_t MAX_VEX_TABLE_SIZE = (1 << 13);
 // VEX group ops
 // group select (3 bits for now) | ModRM opcode (3 bits)
 constexpr size_t MAX_VEX_GROUP_TABLE_SIZE = (1 << 7);
+// EVEX
+// (mm - 1) (2 bits) | EVEX.W (1 bit) | EVEX.pp (2 bits) | opcode (8 bits)
+constexpr size_t MAX_EVEX_TABLE_SIZE = (1 << 13);
+// EVEX group ops (0x71, 0x72, 0x73)
+// group select (2 bits) | EVEX.W (1 bit) | ModRM.reg (3 bits)
+constexpr size_t MAX_EVEX_GROUP_TABLE_SIZE = (1 << 6);
 
 extern const std::array<X86InstInfo, MAX_PRIMARY_TABLE_SIZE> BaseOps;
 extern const std::array<X86InstInfo, MAX_SECOND_TABLE_SIZE> SecondBaseOps;
@@ -556,6 +646,10 @@ extern const std::array<X86InstInfo, MAX_VEX_GROUP_TABLE_SIZE> VEXTableGroupOps;
 
 extern const std::array<X86InstInfo, MAX_VEX_TABLE_SIZE> VEXTableOps_AVX128;
 extern const std::array<X86InstInfo, MAX_VEX_GROUP_TABLE_SIZE> VEXTableGroupOps_AVX128;
+
+// EVEX
+extern const std::array<X86InstInfo, MAX_EVEX_TABLE_SIZE> EVEXTableOps;
+extern const std::array<X86InstInfo, MAX_EVEX_GROUP_TABLE_SIZE> EVEXTableGroupOps;
 
 template<typename OpcodeType>
 struct X86TablesInfoStruct {

@@ -59,10 +59,19 @@ static uint32_t MapModRMToReg(uint8_t REX, uint8_t bits, bool HighBits, bool Has
   return GPR8BitHighIndexes[Offset];
 }
 
-static uint32_t MapVEXToReg(uint8_t vvvv, bool HasXMM) {
+static uint32_t MapVEXToReg(uint8_t vvvv, bool HasXMM, bool HasKReg = false) {
+  if (HasKReg) {
+    if (vvvv >= 8) {
+      return FEXCore::X86State::REG_INVALID;
+    }
+    return FEXCore::X86State::REG_K_0 + vvvv;
+  }
   if (HasXMM) {
-    return FEXCore::X86State::REG_XMM_0 + vvvv;
+    return FEXCore::X86State::IndexToXMMReg(vvvv);
   } else {
+    if (vvvv >= 16) {
+      return FEXCore::X86State::REG_INVALID;
+    }
     return FEXCore::X86State::REG_RAX + vvvv;
   }
 }
@@ -85,6 +94,11 @@ Decoder::Decoder(FEXCore::Core::InternalThreadState* Thread)
   } else if (CTX->HostFeatures.SupportsAVX()) {
     VEXTable = &FEXCore::X86Tables::VEXTableOps_AVX128;
     VEXTableGroup = &FEXCore::X86Tables::VEXTableGroupOps_AVX128;
+  }
+
+  if (CTX->HostFeatures.SupportsAVX512()) {
+    EVEXTable = &FEXCore::X86Tables::EVEXTableOps;
+    EVEXTableGroup = &FEXCore::X86Tables::EVEXTableGroupOps;
   }
 }
 
@@ -229,7 +243,11 @@ void Decoder::DecodeModRM_16(X86Tables::DecodedOperand* Operand, X86Tables::ModR
     std::tie(Literal, IsRelocation) = ReadData(DisplacementSize);
     LOGMAN_THROW_A_FMT(!IsRelocation, "1/2 byte relocations unsupported");
     if (DisplacementSize == 1) {
-      Literal = static_cast<int8_t>(Literal);
+      int64_t Disp8 = static_cast<int8_t>(Literal);
+      if (DecodeInst->EVEX.IsEVEX && DecodeInst->TableInfo) {
+        Disp8 *= static_cast<int64_t>(InstFlags::GetEVEXDisp8Scale(DecodeInst->TableInfo->Flags, DecodeInst->EVEX.LL, DecodeInst->EVEX.b));
+      }
+      Literal = static_cast<uint32_t>(Disp8);
     }
   }
 
@@ -328,7 +346,12 @@ void Decoder::DecodeModRM_64(X86Tables::DecodedOperand* Operand, X86Tables::ModR
       const uint8_t IndexREX = (DecodeInst->Flags & DecodeFlags::FLAG_REX_XGPR_X) != 0 ? 1 : 0;
       const uint8_t BaseREX = (DecodeInst->Flags & DecodeFlags::FLAG_REX_XGPR_B) != 0 ? 1 : 0;
 
-      Operand->Data.SIB.Index = MapModRMToReg(IndexREX, SIB.index, false, false, IsIndexVector, false, InvalidSIBIndex);
+      if (IsIndexVector && DecodeInst->EVEX.IsEVEX) {
+        const uint8_t VecIdx = (static_cast<uint8_t>(!CurrentEVEXVp) << 4) | (IndexREX << 3) | SIB.index;
+        Operand->Data.SIB.Index = FEXCore::X86State::IndexToXMMReg(VecIdx);
+      } else {
+        Operand->Data.SIB.Index = MapModRMToReg(IndexREX, SIB.index, false, false, IsIndexVector, false, InvalidSIBIndex);
+      }
       Operand->Data.SIB.Base = MapModRMToReg(BaseREX, SIB.base, false, false, false, false, ModRM.mod == 0 ? 0b101 : 16);
     }
 
@@ -340,7 +363,11 @@ void Decoder::DecodeModRM_64(X86Tables::DecodedOperand* Operand, X86Tables::ModR
         Operand->Type = DecodedOperand::OpType::SIBRelocation;
       }
       if (Displacement == 1) {
-        Literal = static_cast<int8_t>(Literal);
+        int64_t Disp8 = static_cast<int8_t>(Literal);
+        if (DecodeInst->EVEX.IsEVEX && DecodeInst->TableInfo) {
+          Disp8 *= static_cast<int64_t>(InstFlags::GetEVEXDisp8Scale(DecodeInst->TableInfo->Flags, DecodeInst->EVEX.LL, DecodeInst->EVEX.b));
+        }
+        Literal = static_cast<uint64_t>(Disp8);
       }
       Operand->Data.SIB.Offset = Literal;
     }
@@ -361,7 +388,11 @@ void Decoder::DecodeModRM_64(X86Tables::DecodedOperand* Operand, X86Tables::ModR
     uint8_t DisplacementSize = ModRM.mod == 1 ? 1 : 4;
     auto [Literal, IsRelocation] = ReadData(DisplacementSize);
     if (DisplacementSize == 1) {
-      Literal = static_cast<int8_t>(Literal);
+      int64_t Disp8 = static_cast<int8_t>(Literal);
+      if (DecodeInst->EVEX.IsEVEX && DecodeInst->TableInfo) {
+        Disp8 *= static_cast<int64_t>(InstFlags::GetEVEXDisp8Scale(DecodeInst->TableInfo->Flags, DecodeInst->EVEX.LL, DecodeInst->EVEX.b));
+      }
+      Literal = static_cast<uint64_t>(Disp8);
     }
 
     Operand->Type = IsRelocation ? DecodedOperand::OpType::GPRIndirectRelocation : DecodedOperand::OpType::GPRIndirect;
@@ -411,11 +442,19 @@ Decoder::DecodedBlockStatus Decoder::NormalOp(const FEXCore::X86Tables::X86InstI
   const bool HasNarrowingDisplacement =
     (FEXCore::X86Tables::DecodeFlags::GetOpAddr(DecodeInst->Flags, 0) & FEXCore::X86Tables::DecodeFlags::FLAG_OPERAND_SIZE_LAST) != 0;
 
+  const bool HasDstKReg = (Info->Flags & InstFlags::FLAGS_SF_DST_KREG) != 0;
+  const bool HasSrcKReg = (Info->Flags & InstFlags::FLAGS_SF_SRC_KREG) != 0;
+  const bool HasVEXKReg = (Info->Flags & InstFlags::FLAGS_SF_VEX_KREG) != 0;
+  if (!Options.IsEVEX && (HasDstKReg || HasSrcKReg || HasVEXKReg) && !EVEXTable) {
+    // VEX-encoded opmask instructions require AVX-512 support.
+    return DecodedBlockStatus::INVALID_INST;
+  }
+
   const bool HasXMMFlags = (Info->Flags & InstFlags::FLAGS_XMM_FLAGS) != 0;
   bool HasXMMSrc =
-    HasXMMFlags && !HAS_XMM_SUBFLAG(Info->Flags, InstFlags::FLAGS_SF_SRC_GPR) && !HAS_XMM_SUBFLAG(Info->Flags, InstFlags::FLAGS_SF_MMX_SRC);
+    HasXMMFlags && !HAS_XMM_SUBFLAG(Info->Flags, InstFlags::FLAGS_SF_SRC_GPR) && !HAS_XMM_SUBFLAG(Info->Flags, InstFlags::FLAGS_SF_MMX_SRC) && !HasSrcKReg;
   bool HasXMMDst =
-    HasXMMFlags && !HAS_XMM_SUBFLAG(Info->Flags, InstFlags::FLAGS_SF_DST_GPR) && !HAS_XMM_SUBFLAG(Info->Flags, InstFlags::FLAGS_SF_MMX_DST);
+    HasXMMFlags && !HAS_XMM_SUBFLAG(Info->Flags, InstFlags::FLAGS_SF_DST_GPR) && !HAS_XMM_SUBFLAG(Info->Flags, InstFlags::FLAGS_SF_MMX_DST) && !HasDstKReg;
   bool HasMMSrc =
     HasXMMFlags && !HAS_XMM_SUBFLAG(Info->Flags, InstFlags::FLAGS_SF_SRC_GPR) && HAS_XMM_SUBFLAG(Info->Flags, InstFlags::FLAGS_SF_MMX_SRC);
   bool HasMMDst =
@@ -427,19 +466,21 @@ Decoder::DecodedBlockStatus Decoder::NormalOp(const FEXCore::X86Tables::X86InstI
   const bool HasREX = !!(DecodeInst->Flags & DecodeFlags::FLAG_REX_PREFIX);
   const bool Has16BitAddressing = !BlockInfo.Is64BitMode && DecodeInst->Flags & DecodeFlags::FLAG_ADDRESS_SIZE;
 
-  if (Options.w && (Info->Flags & InstFlags::FLAGS_REX_W_0)) {
-    return DecodedBlockStatus::INVALID_INST;
-  } else if (!Options.w && (Info->Flags & InstFlags::FLAGS_REX_W_1)) {
-    return DecodedBlockStatus::INVALID_INST;
+  if (!Options.IsEVEX) {
+    if (Options.w && (Info->Flags & InstFlags::FLAGS_REX_W_0)) {
+      return DecodedBlockStatus::INVALID_INST;
+    } else if (!Options.w && (Info->Flags & InstFlags::FLAGS_REX_W_1)) {
+      return DecodedBlockStatus::INVALID_INST;
+    }
+
+    if (Options.L && (Info->Flags & InstFlags::FLAGS_VEX_L_0)) {
+      return DecodedBlockStatus::INVALID_INST;
+    } else if (!Options.L && (Info->Flags & InstFlags::FLAGS_VEX_L_1)) {
+      return DecodedBlockStatus::INVALID_INST;
+    }
   }
 
-  if (Options.L && (Info->Flags & InstFlags::FLAGS_VEX_L_0)) {
-    return DecodedBlockStatus::INVALID_INST;
-  } else if (!Options.L && (Info->Flags & InstFlags::FLAGS_VEX_L_1)) {
-    return DecodedBlockStatus::INVALID_INST;
-  }
-
-  const bool UseVEXL = Options.L && !(Info->Flags & InstFlags::FLAGS_VEX_L_IGNORE);
+  const bool UseVEXL = !Options.IsEVEX && Options.L && !(Info->Flags & InstFlags::FLAGS_VEX_L_IGNORE);
 
   // This is used for ModRM register modification
   // For both modrm.reg and modrm.rm(when mod == 0b11) when value is >= 0b100
@@ -456,6 +497,69 @@ Decoder::DecodedBlockStatus Decoder::NormalOp(const FEXCore::X86Tables::X86InstI
     DecodeInst->Flags |= DecodeFlags::FLAG_DECODED_MODRM;
   }
 
+  uint8_t EVEXEffectiveLL = Options.LL;
+  if (Options.IsEVEX) {
+    ModRMDecoded ModRM;
+    ModRM.Hex = DecodeInst->ModRM;
+    const bool IsRegMod = (ModRM.mod == 0b11);
+    const bool IsScalar = (Info->Flags & InstFlags::FLAGS_EVEX_SCALAR) != 0;
+    const bool AllowB = (Info->Flags & InstFlags::FLAGS_EVEX_ALLOW_B) != 0;
+    const bool AllowER = (Info->Flags & InstFlags::FLAGS_EVEX_ALLOW_ER) != 0;
+    const bool AllowSAE = (Info->Flags & InstFlags::FLAGS_EVEX_ALLOW_SAE) != 0;
+    const bool HasERSAE = Options.b && IsRegMod && (AllowER || AllowSAE);
+
+    if (Options.z) {
+      if (Options.aaa == 0) {
+        return DecodedBlockStatus::INVALID_INST;
+      }
+      if (Info->Flags & InstFlags::FLAGS_EVEX_NO_ZEROING) {
+        return DecodedBlockStatus::INVALID_INST;
+      }
+      if (!IsRegMod && (Info->Flags & InstFlags::FLAGS_SF_MOD_DST)) {
+        return DecodedBlockStatus::INVALID_INST;
+      }
+    }
+    if (Options.aaa != 0 && (Info->Flags & InstFlags::FLAGS_EVEX_NO_MASK)) {
+      return DecodedBlockStatus::INVALID_INST;
+    }
+    if (Options.aaa == 0 && (Info->Flags & InstFlags::FLAGS_EVEX_MUST_MASK)) {
+      return DecodedBlockStatus::INVALID_INST;
+    }
+
+    if (Options.b) {
+      if (IsRegMod) {
+        if (!AllowER && !AllowSAE) {
+          return DecodedBlockStatus::INVALID_INST;
+        }
+      } else {
+        if (!AllowB) {
+          return DecodedBlockStatus::INVALID_INST;
+        }
+      }
+    }
+
+    if (HasERSAE) {
+      EVEXEffectiveLL = IsScalar ? 0 : 2;
+    } else {
+      if (Options.LL == 3) {
+        return DecodedBlockStatus::INVALID_INST;
+      }
+      if (IsScalar) {
+        EVEXEffectiveLL = 0;
+      } else {
+        if ((Info->Flags & InstFlags::FLAGS_EVEX_VL_128_ONLY) && Options.LL != 0) {
+          return DecodedBlockStatus::INVALID_INST;
+        }
+        if ((Info->Flags & InstFlags::FLAGS_EVEX_VL_256_512) && Options.LL == 0) {
+          return DecodedBlockStatus::INVALID_INST;
+        }
+        if ((Info->Flags & InstFlags::FLAGS_EVEX_VL_512_ONLY) && Options.LL != 2) {
+          return DecodedBlockStatus::INVALID_INST;
+        }
+      }
+    }
+  }
+
   // New instruction size decoding
   {
     // Decode destinations first
@@ -470,7 +574,18 @@ Decoder::DecodedBlockStatus Decoder::NormalOp(const FEXCore::X86Tables::X86InstI
       DecodeInst->Flags |= DecodeFlags::GenSizeDstSize(DecodeFlags::SIZE_16BIT);
       DestSize = 2;
     } else if (DstSizeFlag == FEXCore::X86Tables::InstFlags::SIZE_128BIT) {
-      if (UseVEXL) {
+      if (Options.IsEVEX) {
+        if (EVEXEffectiveLL == 2) {
+          DecodeInst->Flags |= DecodeFlags::GenSizeDstSize(DecodeFlags::SIZE_512BIT);
+          DestSize = 64;
+        } else if (EVEXEffectiveLL == 1) {
+          DecodeInst->Flags |= DecodeFlags::GenSizeDstSize(DecodeFlags::SIZE_256BIT);
+          DestSize = 32;
+        } else {
+          DecodeInst->Flags |= DecodeFlags::GenSizeDstSize(DecodeFlags::SIZE_128BIT);
+          DestSize = 16;
+        }
+      } else if (UseVEXL) {
         DecodeInst->Flags |= DecodeFlags::GenSizeDstSize(DecodeFlags::SIZE_256BIT);
         DestSize = 32;
       } else {
@@ -502,7 +617,15 @@ Decoder::DecodedBlockStatus Decoder::NormalOp(const FEXCore::X86Tables::X86InstI
     } else if (SrcSizeFlag == FEXCore::X86Tables::InstFlags::SIZE_16BIT) {
       DecodeInst->Flags |= DecodeFlags::GenSizeSrcSize(DecodeFlags::SIZE_16BIT);
     } else if (SrcSizeFlag == FEXCore::X86Tables::InstFlags::SIZE_128BIT) {
-      if (UseVEXL) {
+      if (Options.IsEVEX) {
+        if (EVEXEffectiveLL == 2) {
+          DecodeInst->Flags |= DecodeFlags::GenSizeSrcSize(DecodeFlags::SIZE_512BIT);
+        } else if (EVEXEffectiveLL == 1) {
+          DecodeInst->Flags |= DecodeFlags::GenSizeSrcSize(DecodeFlags::SIZE_256BIT);
+        } else {
+          DecodeInst->Flags |= DecodeFlags::GenSizeSrcSize(DecodeFlags::SIZE_128BIT);
+        }
+      } else if (UseVEXL) {
         DecodeInst->Flags |= DecodeFlags::GenSizeSrcSize(DecodeFlags::SIZE_256BIT);
       } else {
         DecodeInst->Flags |= DecodeFlags::GenSizeSrcSize(DecodeFlags::SIZE_128BIT);
@@ -556,7 +679,7 @@ Decoder::DecodedBlockStatus Decoder::NormalOp(const FEXCore::X86Tables::X86InstI
   }
 
   auto ModRMOperand = [&](FEXCore::X86Tables::DecodedOperand& GPR, FEXCore::X86Tables::DecodedOperand& NonGPR, bool HasXMMGPR,
-                          bool HasXMMNonGPR, bool HasMMGPR, bool HasMMNonGPR, bool GPR8Bit, bool NonGPR8Bit) {
+                          bool HasXMMNonGPR, bool HasMMGPR, bool HasMMNonGPR, bool HasKRegGPR, bool HasKRegNonGPR, bool GPR8Bit, bool NonGPR8Bit) {
     FEXCore::X86Tables::ModRMDecoded ModRM;
     ModRM.Hex = DecodeInst->ModRM;
 
@@ -572,10 +695,23 @@ Decoder::DecodedBlockStatus Decoder::NormalOp(const FEXCore::X86Tables::X86InstI
       return false;
     }
 
-    // Decode the GPR source first
+    // Decode the ModRM.reg operand first
     GPR.Type = DecodedOperand::OpType::GPR;
     GPR.Data.GPR.HighBits = (GPR8Bit && ModRM.reg >= 0b100 && !HasREX);
-    GPR.Data.GPR.GPR = MapModRMToReg(DecodeInst->Flags & DecodeFlags::FLAG_REX_XGPR_R ? 1 : 0, ModRM.reg, GPR8Bit, HasREX, HasXMMGPR, HasMMGPR);
+    if (HasKRegGPR) {
+      if ((DecodeInst->Flags & DecodeFlags::FLAG_REX_XGPR_R) || (Options.IsEVEX && !Options.Rp)) {
+        return false;
+      }
+      GPR.Data.GPR.GPR = FEXCore::X86State::REG_K_0 + ModRM.reg;
+    } else if (HasXMMGPR && Options.IsEVEX) {
+      const uint8_t VecIdx = (static_cast<uint8_t>(!Options.Rp) << 4) | (static_cast<uint8_t>(!Options.R) << 3) | ModRM.reg;
+      GPR.Data.GPR.GPR = FEXCore::X86State::IndexToXMMReg(VecIdx);
+    } else {
+      if (Options.IsEVEX && !Options.Rp && (Info->Flags & InstFlags::FLAGS_VEX_SRC_MASK) != InstFlags::FLAGS_VEX_DST) {
+        return false;
+      }
+      GPR.Data.GPR.GPR = MapModRMToReg(DecodeInst->Flags & DecodeFlags::FLAG_REX_XGPR_R ? 1 : 0, ModRM.reg, GPR8Bit, HasREX, HasXMMGPR, HasMMGPR);
+    }
 
     if (GPR.Data.GPR.GPR == FEXCore::X86State::REG_INVALID) {
       return false;
@@ -586,8 +722,18 @@ Decoder::DecodedBlockStatus Decoder::NormalOp(const FEXCore::X86Tables::X86InstI
     if (ModRM.mod == 0b11) {
       NonGPR.Type = DecodedOperand::OpType::GPR;
       NonGPR.Data.GPR.HighBits = (NonGPR8Bit && ModRM.rm >= 0b100 && !HasREX);
-      NonGPR.Data.GPR.GPR =
-        MapModRMToReg(DecodeInst->Flags & DecodeFlags::FLAG_REX_XGPR_B ? 1 : 0, ModRM.rm, NonGPR8Bit, HasREX, HasXMMNonGPR, HasMMNonGPR);
+      if (HasKRegNonGPR) {
+        if (DecodeInst->Flags & DecodeFlags::FLAG_REX_XGPR_B) {
+          return false;
+        }
+        NonGPR.Data.GPR.GPR = FEXCore::X86State::REG_K_0 + ModRM.rm;
+      } else if (HasXMMNonGPR && Options.IsEVEX) {
+        const uint8_t VecIdx = (static_cast<uint8_t>(!Options.X) << 4) | (static_cast<uint8_t>(!Options.B) << 3) | ModRM.rm;
+        NonGPR.Data.GPR.GPR = FEXCore::X86State::IndexToXMMReg(VecIdx);
+      } else {
+        NonGPR.Data.GPR.GPR =
+          MapModRMToReg(DecodeInst->Flags & DecodeFlags::FLAG_REX_XGPR_B ? 1 : 0, ModRM.rm, NonGPR8Bit, HasREX, HasXMMNonGPR, HasMMNonGPR);
+      }
       if (NonGPR.Data.GPR.GPR == FEXCore::X86State::REG_INVALID) {
         return false;
       }
@@ -604,9 +750,23 @@ Decoder::DecodedBlockStatus Decoder::NormalOp(const FEXCore::X86Tables::X86InstI
 
   size_t CurrentSrc = 0;
 
-  const auto VEXOperand = Info->Flags & FEXCore::X86Tables::InstFlags::FLAGS_VEX_SRC_MASK;
-  if (VEXOperand == FEXCore::X86Tables::InstFlags::FLAGS_VEX_NO_OPERAND && Options.vvvv) {
-    return DecodedBlockStatus::INVALID_INST;
+  auto VEXOperand = Info->Flags & FEXCore::X86Tables::InstFlags::FLAGS_VEX_SRC_MASK;
+  if (Options.IsEVEX && (Info->Flags & InstFlags::FLAGS_EVEX_VVVV_REG_ONLY)) {
+    ModRMDecoded ModRM;
+    ModRM.Hex = DecodeInst->ModRM;
+    if (ModRM.mod != 0b11) {
+      VEXOperand = InstFlags::FLAGS_VEX_NO_OPERAND;
+    }
+  }
+
+  if (VEXOperand == FEXCore::X86Tables::InstFlags::FLAGS_VEX_NO_OPERAND) {
+    if (Options.IsEVEX && (Info->Flags & InstFlags::FLAGS_VEX_VSIB)) {
+      if ((Options.vvvv & 0xF) != 0) {
+        return DecodedBlockStatus::INVALID_INST;
+      }
+    } else if (Options.vvvv != 0) {
+      return DecodedBlockStatus::INVALID_INST;
+    }
   }
 
   if (VEXOperand == FEXCore::X86Tables::InstFlags::FLAGS_VEX_1ST_SRC) {
@@ -616,18 +776,21 @@ Decoder::DecodedBlockStatus Decoder::NormalOp(const FEXCore::X86Tables::X86InstI
     // If we have XMM flags at all, then SRC 1 cannot be a GPR. The only case where
     // this is possible is with BMI1 and BMI2 instructions (which are all GPR-based
     // and don't use XMM flags)
-    DecodeInst->Src[CurrentSrc].Data.GPR.GPR = MapVEXToReg(Options.vvvv, HasXMMFlags);
+    DecodeInst->Src[CurrentSrc].Data.GPR.GPR = MapVEXToReg(Options.vvvv, HasXMMFlags && !HasVEXKReg, HasVEXKReg);
+    if (DecodeInst->Src[CurrentSrc].Data.GPR.GPR == FEXCore::X86State::REG_INVALID) {
+      return DecodedBlockStatus::INVALID_INST;
+    }
 
     ++CurrentSrc;
   }
 
   if (Info->Flags & FEXCore::X86Tables::InstFlags::FLAGS_MODRM) {
     if (Info->Flags & FEXCore::X86Tables::InstFlags::FLAGS_SF_MOD_DST) {
-      if (!ModRMOperand(DecodeInst->Src[CurrentSrc], DecodeInst->Dest, HasXMMSrc, HasXMMDst, HasMMSrc, HasMMDst, Is8BitSrc, Is8BitDest)) {
+      if (!ModRMOperand(DecodeInst->Src[CurrentSrc], DecodeInst->Dest, HasXMMSrc, HasXMMDst, HasMMSrc, HasMMDst, HasSrcKReg, HasDstKReg, Is8BitSrc, Is8BitDest)) {
         return DecodedBlockStatus::INVALID_INST;
       }
     } else {
-      if (!ModRMOperand(DecodeInst->Dest, DecodeInst->Src[CurrentSrc], HasXMMDst, HasXMMSrc, HasMMDst, HasMMSrc, Is8BitDest, Is8BitSrc)) {
+      if (!ModRMOperand(DecodeInst->Dest, DecodeInst->Src[CurrentSrc], HasXMMDst, HasXMMSrc, HasMMDst, HasMMSrc, HasDstKReg, HasSrcKReg, Is8BitDest, Is8BitSrc)) {
         return DecodedBlockStatus::INVALID_INST;
       }
     }
@@ -637,14 +800,20 @@ Decoder::DecodedBlockStatus Decoder::NormalOp(const FEXCore::X86Tables::X86InstI
   if (VEXOperand == FEXCore::X86Tables::InstFlags::FLAGS_VEX_2ND_SRC) {
     DecodeInst->Src[CurrentSrc].Type = DecodedOperand::OpType::GPR;
     DecodeInst->Src[CurrentSrc].Data.GPR.HighBits = false;
-    DecodeInst->Src[CurrentSrc].Data.GPR.GPR = MapVEXToReg(Options.vvvv, HasXMMSrc);
+    DecodeInst->Src[CurrentSrc].Data.GPR.GPR = MapVEXToReg(Options.vvvv, HasXMMSrc && !HasVEXKReg, HasVEXKReg);
+    if (DecodeInst->Src[CurrentSrc].Data.GPR.GPR == FEXCore::X86State::REG_INVALID) {
+      return DecodedBlockStatus::INVALID_INST;
+    }
     ++CurrentSrc;
   }
 
   if (VEXOperand == FEXCore::X86Tables::InstFlags::FLAGS_VEX_DST) {
     CurrentDest->Type = DecodedOperand::OpType::GPR;
     CurrentDest->Data.GPR.HighBits = false;
-    CurrentDest->Data.GPR.GPR = MapVEXToReg(Options.vvvv, HasXMMDst);
+    CurrentDest->Data.GPR.GPR = MapVEXToReg(Options.vvvv, HasXMMDst && !HasVEXKReg, HasVEXKReg);
+    if (CurrentDest->Data.GPR.GPR == FEXCore::X86State::REG_INVALID) {
+      return DecodedBlockStatus::INVALID_INST;
+    }
   }
 
   if (Bytes <= 8 && Bytes > 0) {
@@ -862,8 +1031,101 @@ Decoder::DecodedBlockStatus Decoder::NormalOpHeader(const FEXCore::X86Tables::X8
     }
   } else if (Info->Type == FEXCore::X86Tables::TYPE_GROUP_EVEX) {
     FEXCORE_TELEMETRY_SET(TYPE_USES_EVEX_OPS, 1);
-    // EVEX unsupported
-    return DecodedBlockStatus::INVALID_INST;
+    if (!EVEXTable) {
+      return DecodedBlockStatus::INVALID_INST;
+    }
+
+    // Legacy prefixes 66/F2/F3/REX/LOCK are invalid before EVEX.
+    if (DecodeInst->Flags & (DecodeFlags::FLAG_OPERAND_SIZE | DecodeFlags::FLAG_REP_PREFIX | DecodeFlags::FLAG_REPNE_PREFIX |
+                             DecodeFlags::FLAG_REX_PREFIX | DecodeFlags::FLAG_LOCK)) {
+      return DecodedBlockStatus::INVALID_INST;
+    }
+
+    const uint8_t P0 = ReadByte();
+    const uint8_t P1 = ReadByte();
+    const uint8_t P2 = ReadByte();
+
+    // P0[3:2] must be 0b00, mm (P0[1:0]) must be 1..3, P1[2] must be 1.
+    const uint16_t mm = P0 & 0b11;
+    if ((P0 & 0b00001100) != 0 || mm == 0 || (P1 & 0b00000100) == 0) {
+      return DecodedBlockStatus::INVALID_INST;
+    }
+
+    const bool R = (P0 & 0x80) != 0;
+    const bool X = (P0 & 0x40) != 0;
+    const bool B = (P0 & 0x20) != 0;
+    const bool Rp = (P0 & 0x10) != 0;
+
+    const bool W = (P1 & 0x80) != 0;
+    const uint8_t vvvv_raw = (P1 >> 3) & 0xF;
+    const uint16_t pp = P1 & 0b11;
+
+    const bool z = (P2 & 0x80) != 0;
+    const uint8_t LL = (P2 >> 5) & 0b11;
+    const bool b = (P2 & 0x10) != 0;
+    const bool Vp = (P2 & 0x08) != 0;
+    const uint8_t aaa = P2 & 0b111;
+
+    if (!BlockInfo.Is64BitMode) {
+      if (!R || !X || !Rp || !Vp || vvvv_raw <= 0b0111) {
+        return DecodedBlockStatus::INVALID_INST;
+      }
+    }
+
+    if (BlockInfo.Is64BitMode) {
+      if (!R) {
+        DecodeInst->Flags |= DecodeFlags::FLAG_REX_XGPR_R;
+      }
+      if (!X) {
+        DecodeInst->Flags |= DecodeFlags::FLAG_REX_XGPR_X;
+      }
+      if (!B) {
+        DecodeInst->Flags |= DecodeFlags::FLAG_REX_XGPR_B;
+      }
+    }
+    if (W) {
+      DecodeInst->Flags |= DecodeFlags::FLAG_OPTION_AVX_W;
+    }
+    CurrentEVEXVp = Vp;
+
+    DecodeInst->EVEX.aaa = aaa;
+    DecodeInst->EVEX.z = z;
+    DecodeInst->EVEX.b = b;
+    DecodeInst->EVEX.LL = LL;
+    DecodeInst->EVEX.IsEVEX = 1;
+
+    DecodedHeader options {};
+    options.vvvv = (static_cast<uint8_t>(!Vp) << 4) | (15 - vvvv_raw);
+    options.w = W;
+    options.L = (LL == 1);
+    options.IsEVEX = true;
+    options.LL = LL;
+    options.b = b;
+    options.z = z;
+    options.aaa = aaa;
+    options.R = R;
+    options.X = X;
+    options.B = B;
+    options.Rp = Rp;
+    options.Vp = Vp;
+
+    const uint16_t EVEXOp = ReadByte();
+    Op = ((mm - 1) << 11) | (static_cast<uint16_t>(W) << 10) | (pp << 8) | EVEXOp;
+    const FEXCore::X86Tables::X86InstInfo* LocalInfo = &(*EVEXTable)[Op];
+
+    if (LocalInfo->Type >= FEXCore::X86Tables::TYPE_EVEX_GROUP_12 && LocalInfo->Type <= FEXCore::X86Tables::TYPE_EVEX_GROUP_14) {
+      uint8_t ModRMByte = ReadByte();
+      DecodeInst->ModRM = ModRMByte;
+      DecodeInst->Flags |= DecodeFlags::FLAG_DECODED_MODRM;
+
+      FEXCore::X86Tables::ModRMDecoded ModRM;
+      ModRM.Hex = ModRMByte;
+
+      Op = ((LocalInfo->Type - FEXCore::X86Tables::TYPE_EVEX_GROUP_12) << 4) | (static_cast<uint16_t>(W) << 3) | ModRM.reg;
+      return NormalOp(&(*EVEXTableGroup)[Op], Op, options);
+    }
+
+    return NormalOp(LocalInfo, Op, options);
   }
 
   LOGMAN_MSG_A_FMT("Invalid instruction decoding type");
@@ -873,6 +1135,7 @@ Decoder::DecodedBlockStatus Decoder::NormalOpHeader(const FEXCore::X86Tables::X8
 Decoder::DecodedBlockStatus Decoder::DecodeInstructionImpl(uint64_t PC) {
   InstructionSize = 0;
   LastEscapePrefix = 0;
+  CurrentEVEXVp = true;
   Instruction.fill(0);
 
   DecodeInst = &DecodedBuffer[DecodedSize];
