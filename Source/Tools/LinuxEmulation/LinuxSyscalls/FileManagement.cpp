@@ -614,22 +614,11 @@ std::optional<std::string_view> FileManager::GetSelf(const char* Pathname) const
 }
 
 static bool ShouldSkipOpenInEmu(int flags) {
-  if (flags & O_CREAT) {
-    // If trying to create a file then skip checking in emufd
-    return true;
-  }
+  // If the file is trying to be open with any writable flags then skip in emu,
+  // because it is readonly fs.
+  constexpr int write_flags = O_CREAT | O_WRONLY | O_APPEND | O_RDWR;
 
-  if (flags & O_WRONLY) {
-    // If the file is trying to be open with write permissions then skip.
-    return true;
-  }
-
-  if (flags & O_APPEND) {
-    // If the file is trying to be open with append options then skip.
-    return true;
-  }
-
-  return false;
+  return (flags & write_flags) != 0;
 }
 
 bool FileManager::ReplaceEmuFd(int fd, int flags, uint32_t mode) {
