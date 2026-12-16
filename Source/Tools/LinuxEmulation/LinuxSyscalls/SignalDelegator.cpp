@@ -101,13 +101,17 @@ void SignalDelegator::HandleSignal(FEX::HLE::ThreadStateObject* Thread, int Sign
   } else {
     SignalHandler& Handler = HostHandlers[Signal];
     for (auto& HandlerFunc : Handler.Handlers) {
-      if (HandlerFunc(Thread->Thread, Signal, Info, UContext)) {
+      if (HandlerFunc(Thread, &Signal, Info, UContext)) {
         // If the host handler handled the fault then we can continue now
         return;
       }
     }
 
-    if (Handler.FrontendHandler && Handler.FrontendHandler(Thread->Thread, Signal, Info, UContext)) {
+    if (Handler.FrontendHandler && Handler.FrontendHandler(Thread, &Signal, Info, UContext)) {
+      return;
+    }
+
+    if (CheckForAsyncAndMaskedSignal(Thread, Signal, Info, UContext)) {
       return;
     }
 
@@ -477,7 +481,8 @@ bool SignalDelegator::HandleDispatcherGuestSignal(FEXCore::Core::InternalThreadS
   return true;
 }
 
-bool SignalDelegator::HandleSIGILL(FEXCore::Core::InternalThreadState* Thread, int Signal, void* info, void* ucontext) {
+bool SignalDelegator::HandleSIGILL(FEX::HLE::ThreadStateObject* ThreadObject, int* SignalPtr, void* info, void* ucontext) {
+  auto Thread = ThreadObject->Thread;
   if (ArchHelpers::Context::GetPc(ucontext) == Config.SignalHandlerReturnAddress ||
       ArchHelpers::Context::GetPc(ucontext) == Config.SignalHandlerReturnAddressRT) {
     auto ThreadObject = FEX::HLE::ThreadManager::GetStateObjectFromFEXCoreThread(Thread);
@@ -510,7 +515,8 @@ bool SignalDelegator::HandleSIGILL(FEXCore::Core::InternalThreadState* Thread, i
   return false;
 }
 
-bool SignalDelegator::HandleSignalPause(FEXCore::Core::InternalThreadState* Thread, int Signal, void* info, void* ucontext) {
+bool SignalDelegator::HandleSignalPause(FEXCore::Core::InternalThreadState* Thread, int* SignalPtr, void* info, void* ucontext) {
+  auto Signal = *SignalPtr;
   auto ThreadObject = FEX::HLE::ThreadManager::GetStateObjectFromFEXCoreThread(Thread);
   SignalEvent SignalReason = ThreadObject->SignalReason.load();
   auto Frame = Thread->CurrentFrame;
@@ -642,7 +648,10 @@ uint64_t SignalDelegator::GetNewSigMask(int Signal) const {
   return NewMask;
 }
 
-bool SignalDelegator::HandleFrontendSIGSEGV(FEXCore::Core::InternalThreadState* Thread, int Signal, void* Info, void* UContext) {
+bool SignalDelegator::HandleFrontendSIGSEGV(FEX::HLE::ThreadStateObject* ThreadObject, int* SignalPtr, void* Info, void* UContext) {
+  auto Signal = *SignalPtr;
+  auto Thread = ThreadObject->Thread;
+  ucontext_t* _context = (ucontext_t*)UContext;
   auto SigInfo = *static_cast<siginfo_t*>(Info);
 
   if (FaultSafeUserMemAccess::TryHandleSafeFault(Signal, SigInfo, UContext)) {
@@ -650,8 +659,7 @@ bool SignalDelegator::HandleFrontendSIGSEGV(FEXCore::Core::InternalThreadState* 
   }
 
 #ifdef ARCHITECTURE_arm64
-  if (Signal == SIGSEGV && SigInfo.si_code == SEGV_ACCERR && Thread->JITGuardPage &&
-      SigInfo.si_addr >= reinterpret_cast<void*>(Thread->JITGuardPage) &&
+  if (SigInfo.si_code == SEGV_ACCERR && Thread->JITGuardPage && SigInfo.si_addr >= reinterpret_cast<void*>(Thread->JITGuardPage) &&
       SigInfo.si_addr < reinterpret_cast<void*>(Thread->JITGuardPage + FEXCore::Utils::FEX_PAGE_SIZE)) {
     FEXCore::UncheckedLongJump::ManuallyLoadJumpBuf(Thread->RestartJump, Thread->JITGuardOverflowArgument,
                                                     ArchHelpers::Context::GetArmGPRs(UContext), ArchHelpers::Context::GetArmFPRs(UContext),
@@ -665,16 +673,8 @@ bool SignalDelegator::HandleFrontendSIGSEGV(FEXCore::Core::InternalThreadState* 
     return true;
   }
 
-  return false;
-}
-
-void SignalDelegator::HandleGuestSignal(FEX::HLE::ThreadStateObject* ThreadObject, int Signal, void* Info, void* UContext) {
-  auto Thread = ThreadObject->Thread;
-  ucontext_t* _context = (ucontext_t*)UContext;
-  auto SigInfo = *static_cast<siginfo_t*>(Info);
-
   auto MustDeferSignal = (Thread->CurrentFrame->State.DeferredSignalRefCount.Load() != 0);
-  if (Signal == SIGSEGV && SigInfo.si_code == SEGV_ACCERR && SigInfo.si_addr == reinterpret_cast<void*>(&Thread->InterruptFaultPage)) {
+  if (SigInfo.si_code == SEGV_ACCERR && SigInfo.si_addr == reinterpret_cast<void*>(&Thread->InterruptFaultPage)) {
     if (!MustDeferSignal) {
       // We just reached the end of the outermost signal-deferring section and faulted to check for pending signals.
       // Pull a signal frame off the stack.
@@ -684,11 +684,11 @@ void SignalDelegator::HandleGuestSignal(FEX::HLE::ThreadStateObject* ThreadObjec
       if (ThreadObject->SignalInfo.DeferredSignalFrames.empty()) {
         // No signals to defer. Just set the fault page back to RW and continue execution.
         // This occurs as a minor race condition between the refcount decrement and the access to the fault page.
-        return;
+        return true;
       }
 
       const auto& Top = ThreadObject->SignalInfo.DeferredSignalFrames.back();
-      Signal = Top.Signal;
+      *SignalPtr = Top.Signal;
       SigInfo = Top.Info;
       // sig mask has been updated at the defer time, recover the original mask
       memcpy(&_context->uc_sigmask, &Top.SigMask, sizeof(uint64_t));
@@ -703,19 +703,34 @@ void SignalDelegator::HandleGuestSignal(FEX::HLE::ThreadStateObject* ThreadObjec
       //   - sigreturn will trampoline out to the previous fault address check, SIGSEGV and restart
       // - If there are *no* deferred signals
       //  - No need to mprotect, it is already RW
+      //
+      // Claim unhandled so the guest handler runs.
+      return false;
     } else {
 #ifdef ARCHITECTURE_arm64
       // If RefCount != 0 then that means we hit an access with nested signal-deferring sections.
       // Increment the PC past the `str zr, [x1]` to continue code execution until we reach the outermost section.
       ArchHelpers::Context::SetPc(UContext, ArchHelpers::Context::GetPc(UContext) + 4);
-      return;
+      return true;
 #else
       // X86 should always be doing a refcount compare and branch since we can't guarantee instruction size.
       // ARM64 just always does the access to reduce branching overhead.
       ERROR_AND_DIE_FMT("X86 shouldn't hit this InterruptFaultPage");
 #endif
     }
-  } else if (IsAsyncSignal(&SigInfo, Signal) && MustDeferSignal) {
+  }
+
+  return false;
+}
+
+
+bool SignalDelegator::CheckForAsyncAndMaskedSignal(FEX::HLE::ThreadStateObject* ThreadObject, int Signal, void* Info, void* UContext) {
+  auto Thread = ThreadObject->Thread;
+  ucontext_t* _context = (ucontext_t*)UContext;
+  auto SigInfo = *static_cast<siginfo_t*>(Info);
+  auto MustDeferSignal = (Thread->CurrentFrame->State.DeferredSignalRefCount.Load() != 0);
+
+  if (IsAsyncSignal(&SigInfo, Signal) && MustDeferSignal) {
     // If the signal is asynchronous (as determined by si_code) and FEX is in a state of needing
     // to defer the signal, then add the signal to the thread's signal queue.
     LOGMAN_THROW_A_FMT(ThreadObject->SignalInfo.DeferredSignalFrames.size() != ThreadObject->SignalInfo.DeferredSignalFrames.capacity(),
@@ -741,7 +756,7 @@ void SignalDelegator::HandleGuestSignal(FEX::HLE::ThreadStateObject* ThreadObjec
     mprotect(reinterpret_cast<void*>(&Thread->InterruptFaultPage), sizeof(Thread->InterruptFaultPage), PROT_NONE);
 
     // Postpone the remainder of signal handling logic until we process the SIGSEGV triggered by writing to InterruptFaultPage.
-    return;
+    return true;
   }
 
   // Check for masked signals
@@ -749,8 +764,17 @@ void SignalDelegator::HandleGuestSignal(FEX::HLE::ThreadStateObject* ThreadObjec
     // This signal is masked, must defer until the guest updates the signal mask.
     // Add it to the pending signal list
     ThreadObject->SignalInfo.PendingSignals |= 1ULL << (Signal - 1);
-    return;
+    return true;
   }
+
+  // The signal is guaranteed to not be async-blocked and also isn't masked.
+  return false;
+}
+
+void SignalDelegator::HandleGuestSignal(FEX::HLE::ThreadStateObject* ThreadObject, int Signal, void* Info, void* UContext) {
+  auto Thread = ThreadObject->Thread;
+  ucontext_t* _context = (ucontext_t*)UContext;
+  auto SigInfo = *static_cast<siginfo_t*>(Info);
 
   // Let the host take first stab at handling the signal
   SignalHandler& Handler = HostHandlers[Signal];
@@ -767,8 +791,7 @@ void SignalDelegator::HandleGuestSignal(FEX::HLE::ThreadStateObject* ThreadObjec
   } else if (Handler.GuestAction.sigaction_handler.handler == SIG_IGN) {
     return;
   } else {
-    if (Handler.GuestHandler &&
-        Handler.GuestHandler(Thread, Signal, &SigInfo, UContext, &Handler.GuestAction, &ThreadObject->SignalInfo.GuestAltStack)) {
+    if (HandleDispatcherGuestSignal(Thread, Signal, &SigInfo, UContext, &Handler.GuestAction, &ThreadObject->SignalInfo.GuestAltStack)) {
       uint64_t NewMask = GetNewSigMask(Signal);
 
       // Update our host signal mask so we don't hit race conditions with signals
@@ -995,7 +1018,7 @@ SignalDelegator::SignalDelegator(FEXCore::Context::Context* _CTX, const std::str
   // Register frontend SIGILL handler for forced assertion.
   RegisterFrontendHostSignalHandler(
     SIGILL,
-    [](FEXCore::Core::InternalThreadState* Thread, int Signal, void* info, void* ucontext) -> bool {
+    [](FEX::HLE::ThreadStateObject* ThreadObject, int* Signal, void* info, void* ucontext) -> bool {
       ucontext_t* _context = (ucontext_t*)ucontext;
       auto& mcontext = _context->uc_mcontext;
       uint64_t PC {};
@@ -1007,30 +1030,23 @@ SignalDelegator::SignalDelegator(FEXCore::Context::Context* _CTX, const std::str
       if (PC == reinterpret_cast<uint64_t>(&FEXCore::Assert::ForcedAssert)) {
         // This is a host side assert. Don't deliver this to the guest
         // We want to actually break here
-        FEX::HLE::ThreadManager::GetStateObjectFromFEXCoreThread(Thread)->SignalInfo.Delegator->UninstallHostHandler(Signal);
+        ThreadObject->SignalInfo.Delegator->UninstallHostHandler(*Signal);
         return true;
       }
       return false;
     },
     true);
 
-  const auto PauseHandler = [](FEXCore::Core::InternalThreadState* Thread, int Signal, void* info, void* ucontext) -> bool {
-    return FEX::HLE::ThreadManager::GetStateObjectFromFEXCoreThread(Thread)->SignalInfo.Delegator->HandleSignalPause(Thread, Signal, info, ucontext);
+  const auto PauseHandler = [](FEX::HLE::ThreadStateObject* ThreadObject, int* SignalPtr, void* info, void* ucontext) -> bool {
+    return ThreadObject->SignalInfo.Delegator->HandleSignalPause(ThreadObject->Thread, SignalPtr, info, ucontext);
   };
 
-  const auto GuestSignalHandler = [](FEXCore::Core::InternalThreadState* Thread, int Signal, void* info, void* ucontext,
-                                     GuestSigAction* GuestAction, stack_t* GuestStack) -> bool {
-    return FEX::HLE::ThreadManager::GetStateObjectFromFEXCoreThread(Thread)->SignalInfo.Delegator->HandleDispatcherGuestSignal(
-      Thread, Signal, info, ucontext, GuestAction, GuestStack);
+  const auto SigillHandler = [](FEX::HLE::ThreadStateObject* ThreadObject, int* SignalPtr, void* info, void* ucontext) -> bool {
+    return ThreadObject->SignalInfo.Delegator->HandleSIGILL(ThreadObject, SignalPtr, info, ucontext);
   };
 
-  const auto SigillHandler = [](FEXCore::Core::InternalThreadState* Thread, int Signal, void* info, void* ucontext) -> bool {
-    return FEX::HLE::ThreadManager::GetStateObjectFromFEXCoreThread(Thread)->SignalInfo.Delegator->HandleSIGILL(Thread, Signal, info, ucontext);
-  };
-
-  const auto SigsegvHandler = [](FEXCore::Core::InternalThreadState* Thread, int Signal, void* info, void* ucontext) -> bool {
-    return FEX::HLE::ThreadManager::GetStateObjectFromFEXCoreThread(Thread)->SignalInfo.Delegator->HandleFrontendSIGSEGV(Thread, Signal,
-                                                                                                                         info, ucontext);
+  const auto SigsegvHandler = [](FEX::HLE::ThreadStateObject* ThreadObject, int* SignalPtr, void* info, void* ucontext) -> bool {
+    return ThreadObject->SignalInfo.Delegator->HandleFrontendSIGSEGV(ThreadObject, SignalPtr, info, ucontext);
   };
 
   // Register SIGILL signal handler.
@@ -1039,7 +1055,8 @@ SignalDelegator::SignalDelegator(FEXCore::Context::Context* _CTX, const std::str
 
 #ifdef ARCHITECTURE_arm64
   // Register SIGBUS signal handler.
-  const auto SigbusHandler = [](FEXCore::Core::InternalThreadState* Thread, int Signal, void* _info, void* ucontext) -> bool {
+  const auto SigbusHandler = [](FEX::HLE::ThreadStateObject* ThreadObject, int* SignalPtr, void* _info, void* ucontext) -> bool {
+    auto Thread = ThreadObject->Thread;
     const auto PC = ArchHelpers::Context::GetPc(ucontext);
     if (!Thread->CTX->IsAddressInCodeBuffer(Thread, PC)) {
       // Wasn't a sigbus in JIT code
@@ -1064,11 +1081,6 @@ SignalDelegator::SignalDelegator(FEXCore::Context::Context* _CTX, const std::str
 #endif
   // Register pause signal handler.
   RegisterHostSignalHandler(SignalDelegator::SIGNAL_FOR_PAUSE, PauseHandler, true);
-
-  // Guest signal handlers.
-  for (uint32_t Signal = 0; Signal <= SignalDelegator::MAX_SIGNALS; ++Signal) {
-    RegisterHostSignalHandlerForGuest(Signal, GuestSignalHandler);
-  }
 }
 
 SignalDelegator::~SignalDelegator() {
@@ -1149,11 +1161,6 @@ void SignalDelegator::FrontendRegisterFrontendHostSignalHandler(int Signal, bool
   std::lock_guard lk(HostDelegatorMutex);
   HostHandlers[Signal].Required = Required;
   InstallHostThunk(Signal);
-}
-
-void SignalDelegator::RegisterHostSignalHandlerForGuest(int Signal, FEX::HLE::HostSignalDelegatorFunctionForGuest Func) {
-  std::lock_guard lk(HostDelegatorMutex);
-  HostHandlers[Signal].GuestHandler = std::move(Func);
 }
 
 void SignalDelegator::RegisterFrontendHostSignalHandler(int Signal, HostSignalDelegatorFunction Func, bool Required) {
