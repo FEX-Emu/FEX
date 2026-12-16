@@ -102,13 +102,14 @@ GdbServer::GdbServer(FEXCore::Context::Context* ctx, FEX::HLE::SignalDelegator* 
   for (uint32_t Signal = 0; Signal <= FEX::HLE::SignalDelegator::MAX_SIGNALS; ++Signal) {
     SignalDelegation->RegisterHostSignalHandler(
       Signal,
-      [this](FEXCore::Core::InternalThreadState* Thread, int Signal, void* info, void* ucontext) {
+      [this](FEX::HLE::ThreadStateObject* ThreadObject, int* SignalPtr, void* info, void* ucontext) {
+        auto Signal = *SignalPtr;
         if (PassSignals[Signal]) {
           // Pass signal to the guest
           return false;
         }
 
-        auto ThreadObject = FEX::HLE::ThreadManager::GetStateObjectFromFEXCoreThread(Thread);
+        auto Thread = ThreadObject->Thread;
         ThreadObject->GdbInfo = {};
         ThreadObject->GdbInfo->Signal = Signal;
 

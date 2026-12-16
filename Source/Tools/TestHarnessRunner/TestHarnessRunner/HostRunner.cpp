@@ -147,7 +147,7 @@ public:
     Setup32BitCodeSegment();
   }
 
-  bool HandleSIGSEGV(FEXCore::Core::CPUState* OutState, int Signal, void* info, void* ucontext) {
+  bool HandleSIGSEGV(FEXCore::Core::CPUState* OutState, int* SignalPtr, void* info, void* ucontext) {
     ucontext_t* _context = (ucontext_t*)ucontext;
     mcontext_t* _mcontext = &_context->uc_mcontext;
 
@@ -306,8 +306,8 @@ void RunAsHost(FEX::HLE::SignalDelegator* SignalDelegation, uintptr_t InitialRip
   x86HostRunner runner;
   SignalDelegation->RegisterHostSignalHandler(
     SIGSEGV,
-    [&runner, OutputState](FEXCore::Core::InternalThreadState* Thread, int Signal, void* info, void* ucontext) -> bool {
-      return runner.HandleSIGSEGV(OutputState, Signal, info, ucontext);
+    [&runner, OutputState](FEX::HLE::ThreadStateObject* ThreadObject, int* SignalPtr, void* info, void* ucontext) -> bool {
+      return runner.HandleSIGSEGV(OutputState, SignalPtr, info, ucontext);
     },
     true);
 
