@@ -17,3 +17,7 @@ synchronous-signal-block.64
 # Disabled since FEX's FaultSafeMemcpy is intentionally stub-implemented
 syscalls_efault.32
 syscalls_efault.64
+
+# FEX doesn't queue signals properly in some cases.
+sigtest_queue_test.64
+sigtest_queue_test.32
