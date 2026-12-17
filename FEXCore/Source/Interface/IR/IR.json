@@ -930,6 +930,32 @@
           "Size == FEXCore::IR::OpSize::i8Bit || Size == FEXCore::IR::OpSize::i16Bit || Size == FEXCore::IR::OpSize::i32Bit || Size == FEXCore::IR::OpSize::i64Bit"
         ]
       },
+      "GPR = AtomicFetchCmpCondAdd OpSize:#Size, CondClass:$Cond, GPR:$Addr, GPR:$Threshold, GPR:$Addend": {
+        "HasSideEffects": true,
+        "ImplicitFlagClobber": true,
+        "Desc": ["Atomic integer fetch and conditionally add",
+                 "Atomically fetches %Addr and conditionally adds %Value to the memory location",
+                 "The update only happens if comparing the current value in %Add to %Threshold using %Cond succeeds",
+                 "Dest is the value prior to operating on the value in memory"
+                ],
+        "DestSize": "Size",
+        "EmitValidation": [
+          "Size == FEXCore::IR::OpSize::i32Bit || Size == FEXCore::IR::OpSize::i64Bit"
+        ]
+      },
+      "GPR = AtomicFetchParityCondAdd OpSize:#Size, i1:$Inverted, GPR:$Addr, GPR:$Threshold, GPR:$Addend": {
+        "HasSideEffects": true,
+        "ImplicitFlagClobber": true,
+        "Desc": ["Atomic integer fetch and conditionally add",
+                 "Atomically fetches %Addr and conditionally adds %Value to the memory location",
+                 "The update only happens if comparing the current value in %Add to %Threshold using parity succeeds, inverted if $Inverted",
+                 "Dest is the value prior to operating on the value in memory"
+                ],
+        "DestSize": "Size",
+        "EmitValidation": [
+          "Size == FEXCore::IR::OpSize::i32Bit || Size == FEXCore::IR::OpSize::i64Bit"
+        ]
+      },
       "TelemetrySetValue GPR:$Value, u8:$TelemetryValueIndex": {
         "HasSideEffects": true,
         "Desc": ["Set Telemetry value if the passed in 32-bit value isn't zero.",
