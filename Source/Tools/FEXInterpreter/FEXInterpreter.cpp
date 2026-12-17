@@ -649,7 +649,6 @@ int main(int argc, char** argv, char** const envp) {
   CTX->ExecuteThread(ParentThread->Thread);
 
   DebugServer.reset();
-  SyscallHandler->TM.Stop();
 
   auto ProgramStatus = ParentThread->StatusCode;
 

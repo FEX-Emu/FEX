@@ -607,13 +607,13 @@ GdbServer::HandledPacketType GdbServer::handleProgramOffsets() {
 GdbServer::HandledPacketType GdbServer::ThreadAction(char action, uint32_t tid) {
   switch (action) {
   case 'c': {
-    SyscallHandler->TM.Run();
+    // SyscallHandler->TM.Run();
     ThreadBreakEvent.NotifyAll();
-    SyscallHandler->TM.WaitForThreadsToRun();
+    // SyscallHandler->TM.WaitForThreadsToRun();
     return {"", HandledPacketType::TYPE_ONLYACK};
   }
   case 's': {
-    SyscallHandler->TM.Step();
+    // SyscallHandler->TM.Step();
     SendPacketPair({"OK", HandledPacketType::TYPE_ACK});
     fextl::string str = fextl::fmt::format("T05thread:{:02x};", getpid());
     if (LibraryMapChanged) {
@@ -626,7 +626,7 @@ GdbServer::HandledPacketType GdbServer::ThreadAction(char action, uint32_t tid) 
   }
   case 't':
     // This thread isn't part of the thread pool
-    SyscallHandler->TM.Stop();
+    // SyscallHandler->TM.Stop();
     return {"OK", HandledPacketType::TYPE_ACK};
   default: return {"E00", HandledPacketType::TYPE_ACK};
   }
@@ -653,15 +653,15 @@ GdbServer::HandledPacketType GdbServer::CommandContinue(const fextl::string& pac
 GdbServer::HandledPacketType GdbServer::CommandDetach(const fextl::string& packet) {
   // Detach
   // Ensure the threads are back in running state on detach
-  SyscallHandler->TM.Run();
-  SyscallHandler->TM.WaitForThreadsToRun();
+  // SyscallHandler->TM.Run();
+  // SyscallHandler->TM.WaitForThreadsToRun();
   return {"OK", HandledPacketType::TYPE_ACK};
 }
 
 GdbServer::HandledPacketType GdbServer::CommandReadRegisters(const fextl::string& packet) {
   // We might be running while we try reading
   // Pause up front
-  SyscallHandler->TM.Pause();
+  // SyscallHandler->TM.Pause();
   const FEX::HLE::ThreadStateObject* CurrentThread = FindThreadByTID(CurrentDebuggingThread);
   const size_t NumGPR = Is64BitMode() ? FEXCore::Core::CPUState::NUM_GPRS : FEXCore::Core::CPUState::NUM_GPRS / 2;
   const size_t GPRSize = Is64BitMode() ? sizeof(uint64_t) : sizeof(uint32_t);
@@ -710,7 +710,7 @@ GdbServer::HandledPacketType GdbServer::CommandThreadOp(const fextl::string& pac
     ss.seekg(strlen("Hc"));
     ss >> std::hex >> CurrentDebuggingThread;
 
-    SyscallHandler->TM.Pause();
+    // SyscallHandler->TM.Pause();
     return {"OK", HandledPacketType::TYPE_ACK};
   }
 
@@ -721,7 +721,7 @@ GdbServer::HandledPacketType GdbServer::CommandThreadOp(const fextl::string& pac
     ss >> std::hex >> CurrentDebuggingThread;
 
     // This must return quick otherwise IDA complains
-    SyscallHandler->TM.Pause();
+    // SyscallHandler->TM.Pause();
     return {"OK", HandledPacketType::TYPE_ACK};
   }
 
@@ -729,8 +729,8 @@ GdbServer::HandledPacketType GdbServer::CommandThreadOp(const fextl::string& pac
 }
 
 GdbServer::HandledPacketType GdbServer::CommandKill(const fextl::string& packet) {
-  SyscallHandler->TM.Stop();
-  SyscallHandler->TM.WaitForIdle(); // Block until exit
+  // SyscallHandler->TM.Stop();
+  // SyscallHandler->TM.WaitForIdle(); // Block until exit
   return {"", HandledPacketType::TYPE_NONE};
 }
 
@@ -1196,7 +1196,7 @@ GdbServer::HandledPacketType GdbServer::CommandBreakpoint(const fextl::string& p
   ss.get(); // discard comma
   ss >> std::hex >> Type;
 
-  SyscallHandler->TM.Pause();
+  // SyscallHandler->TM.Pause();
   return {"OK", HandledPacketType::TYPE_ACK};
 }
 
@@ -1414,7 +1414,7 @@ void GdbServer::HandlePacket(fasio::error ec, size_t BytesInMessage) {
     }
     break;
   case '\x03': { // ASCII EOT
-    SyscallHandler->TM.Pause();
+    // SyscallHandler->TM.Pause();
     fextl::string str = fextl::fmt::format("T02thread:{:02x};", getpid());
     if (LibraryMapChanged) {
       // If libraries have changed then let gdb know

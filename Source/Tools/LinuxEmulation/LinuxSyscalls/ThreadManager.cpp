@@ -266,10 +266,6 @@ void ThreadManager::DestroyThread(FEX::HLE::ThreadStateObject* Thread, bool Need
   HandleThreadDeletion(Thread, NeedsTLSUninstall);
 }
 
-void ThreadManager::StopThread(FEX::HLE::ThreadStateObject* Thread) {
-  SignalDelegation->SignalThread(Thread->Thread, SignalEvent::Stop);
-}
-
 void ThreadManager::HandleThreadDeletion(FEX::HLE::ThreadStateObject* Thread, bool NeedsTLSUninstall) {
   if (Thread->ExecutionThread) {
     if (Thread->ExecutionThread->joinable()) {
@@ -307,143 +303,6 @@ void ThreadManager::HandleThreadDeletion(FEX::HLE::ThreadStateObject* Thread, bo
   delete Thread;
   --IdleWaitRefCount;
   IdleWaitCV.notify_all();
-}
-
-void ThreadManager::NotifyPause() {
-  // Tell all the threads that they should pause
-  std::lock_guard lk(ThreadCreationMutex);
-  for (auto& Thread : Threads) {
-    SignalDelegation->SignalThread(Thread->Thread, SignalEvent::Pause);
-  }
-}
-
-void ThreadManager::Pause() {
-#if defined(ASSERTIONS_ENABLED) && ASSERTIONS_ENABLED
-  // Sanity check. This can't be called from an emulation thread.
-  {
-    const auto pid = ::getpid();
-    const auto tid = FHU::Syscalls::gettid();
-    std::lock_guard lk(ThreadCreationMutex);
-    for (auto& Thread : Threads) {
-      LOGMAN_THROW_A_FMT(!(Thread->ThreadInfo.PID == pid && Thread->ThreadInfo.TID == tid), "Can't put threads to sleep from inside "
-                                                                                            "emulation thread!");
-    }
-  }
-#endif
-  NotifyPause();
-  WaitForIdle();
-}
-
-void ThreadManager::Run() {
-  // Spin up all the threads
-  std::lock_guard lk(ThreadCreationMutex);
-  for (auto& Thread : Threads) {
-    Thread->SignalReason.store(SignalEvent::Return);
-  }
-}
-
-void ThreadManager::WaitForIdleWithTimeout() {
-  std::unique_lock<std::mutex> lk(IdleWaitMutex);
-  bool WaitResult = IdleWaitCV.wait_for(lk, std::chrono::milliseconds(1500), [this] { return IdleWaitRefCount.load() == 0; });
-
-  if (!WaitResult) {
-    // The wait failed, this will occur if we stepped in to a syscall
-    // That's okay, we just need to pause the threads manually
-    NotifyPause();
-  }
-
-  // We have sent every thread a pause signal
-  // Now wait again because they /will/ be going to sleep
-  WaitForIdle();
-}
-
-void ThreadManager::WaitForThreadsToRun() {
-  size_t NumThreads {};
-  {
-    std::lock_guard lk(ThreadCreationMutex);
-    NumThreads = Threads.size();
-  }
-
-  // Spin while waiting for the threads to start up
-  std::unique_lock<std::mutex> lk(IdleWaitMutex);
-  IdleWaitCV.wait(lk, [this, NumThreads] { return IdleWaitRefCount.load() >= NumThreads; });
-
-  Running = true;
-}
-
-void ThreadManager::Step() {
-  LogMan::Msg::AFmt("ThreadManager::Step currently not implemented");
-  {
-    std::lock_guard lk(ThreadCreationMutex);
-    // Walk the threads and tell them to clear their caches
-    // Useful when our block size is set to a large number and we need to step a single instruction
-    for (auto& Thread : Threads) {
-      CTX->ClearCodeCache(Thread->Thread, false);
-    }
-  }
-
-  // TODO: Set to single step mode.
-  Run();
-  WaitForThreadsToRun();
-  WaitForIdle();
-  // TODO: Set back to full running mode.
-}
-
-void ThreadManager::Stop(bool IgnoreCurrentThread) {
-  pid_t tid = FHU::Syscalls::gettid();
-  FEX::HLE::ThreadStateObject* CurrentThread {};
-
-  // Tell all the threads that they should stop
-  {
-    std::lock_guard lk(ThreadCreationMutex);
-    for (auto& Thread : Threads) {
-      if (IgnoreCurrentThread && Thread->ThreadInfo.TID == tid) {
-        // If we are callign stop from the current thread then we can ignore sending signals to this thread
-        // This means that this thread is already gone
-      } else if (Thread->ThreadInfo.TID == tid) {
-        // We need to save the current thread for last to ensure all threads receive their stop signals
-        CurrentThread = Thread;
-        continue;
-      }
-
-      StopThread(Thread);
-    }
-  }
-
-  // Stop the current thread now if we aren't ignoring it
-  if (CurrentThread) {
-    StopThread(CurrentThread);
-  }
-}
-
-void ThreadManager::SleepThread(FEXCore::Context::Context* CTX, FEXCore::Core::CpuStateFrame* Frame) {
-  auto ThreadObject = FEX::HLE::ThreadManager::GetStateObjectFromCPUState(Frame);
-#if defined(ASSERTIONS_ENABLED) && ASSERTIONS_ENABLED
-  // Sanity check. This can only be called from the owning thread.
-  {
-    const auto pid = ::getpid();
-    const auto tid = FHU::Syscalls::gettid();
-    LOGMAN_THROW_A_FMT(ThreadObject->ThreadInfo.PID == pid && ThreadObject->ThreadInfo.TID == tid, "Can't delete TLS data from a different "
-                                                                                                   "thread!");
-  }
-#endif
-
-  --IdleWaitRefCount;
-  IdleWaitCV.notify_all();
-
-  ThreadObject->ThreadSleeping = true;
-
-  // Go to sleep
-  ThreadObject->ThreadPaused.Wait();
-
-  ++IdleWaitRefCount;
-  ThreadObject->ThreadSleeping = false;
-
-  IdleWaitCV.notify_all();
-}
-
-void ThreadManager::UnpauseThread(FEX::HLE::ThreadStateObject* Thread) {
-  Thread->ThreadPaused.NotifyOne();
 }
 
 void ThreadManager::LockBeforeFork() {
@@ -496,13 +355,6 @@ void ThreadManager::UnlockAfterFork(FEXCore::Core::InternalThreadState* LiveThre
   // We now only have one thread.
   IdleWaitRefCount = 1;
   ThreadCreationMutex.StealAndDropActiveLocks();
-}
-
-void ThreadManager::WaitForIdle() {
-  std::unique_lock<std::mutex> lk(IdleWaitMutex);
-  IdleWaitCV.wait(lk, [this] { return IdleWaitRefCount.load() == 0; });
-
-  Running = false;
 }
 
 ThreadManager::~ThreadManager() {
