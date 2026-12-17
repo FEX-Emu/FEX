@@ -206,76 +206,71 @@ ArchHelpers::Context::ContextBackup* SignalDelegator::StoreThreadState(FEXCore::
 static void CheckForPendingSignals(const FEX::HLE::ThreadStateObject* Thread);
 
 void SignalDelegator::RestoreThreadState(FEXCore::Core::InternalThreadState* Thread, void* ucontext, RestoreType Type) {
-  uint64_t OldSP {};
-  if (Type == RestoreType::TYPE_PAUSE) [[unlikely]] {
-    OldSP = ArchHelpers::Context::GetSp(ucontext);
-  } else {
-    // Some fun introspection here.
-    // We store a pointer to our host-stack on the guest stack.
-    // We need to inspect the guest state coming in, so we can get our host stack back.
-    uint64_t GuestSP = Thread->CurrentFrame->State.gregs[FEXCore::X86State::REG_RSP];
+  // Some fun introspection here.
+  // We store a pointer to our host-stack on the guest stack.
+  // We need to inspect the guest state coming in, so we can get our host stack back.
+  uint64_t GuestSP = Thread->CurrentFrame->State.gregs[FEXCore::X86State::REG_RSP];
 
-    if (Is64BitMode) {
+  if (Is64BitMode) {
+    // Signal frame layout on stack needs to be as follows
+    // void* ReturnPointer
+    // ucontext_t
+    // siginfo_t
+    // FP state
+    // Host stack location
+
+    GuestSP += sizeof(FEXCore::x86_64::ucontext_t);
+    GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86_64::ucontext_t));
+
+    GuestSP += sizeof(siginfo_t);
+    GuestSP = FEXCore::AlignUp(GuestSP, alignof(siginfo_t));
+
+    if (SupportsAVX) {
+      GuestSP += sizeof(FEXCore::x86_64::xstate);
+      GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86_64::xstate));
+    } else {
+      GuestSP += sizeof(FEXCore::x86_64::_libc_fpstate);
+      GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86_64::_libc_fpstate));
+    }
+  } else {
+    if (Type == RestoreType::TYPE_NONREALTIME) {
       // Signal frame layout on stack needs to be as follows
-      // void* ReturnPointer
-      // ucontext_t
-      // siginfo_t
-      // FP state
+      // SigFrame_i32
+      // FPState
       // Host stack location
 
-      GuestSP += sizeof(FEXCore::x86_64::ucontext_t);
-      GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86_64::ucontext_t));
-
-      GuestSP += sizeof(siginfo_t);
-      GuestSP = FEXCore::AlignUp(GuestSP, alignof(siginfo_t));
+      // Remove the 4-byte pretcode /AND/ a legacy argument that is ignored.
+      GuestSP += sizeof(SigFrame_i32) - 8;
+      GuestSP = FEXCore::AlignUp(GuestSP, alignof(SigFrame_i32));
 
       if (SupportsAVX) {
-        GuestSP += sizeof(FEXCore::x86_64::xstate);
-        GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86_64::xstate));
+        GuestSP += sizeof(FEXCore::x86::xstate);
+        GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86::xstate));
       } else {
-        GuestSP += sizeof(FEXCore::x86_64::_libc_fpstate);
-        GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86_64::_libc_fpstate));
+        GuestSP += sizeof(FEXCore::x86::_libc_fpstate);
+        GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86::_libc_fpstate));
       }
     } else {
-      if (Type == RestoreType::TYPE_NONREALTIME) {
-        // Signal frame layout on stack needs to be as follows
-        // SigFrame_i32
-        // FPState
-        // Host stack location
+      // Signal frame layout on stack needs to be as follows
+      // RTSigFrame_i32
+      // FPState
+      // Host stack location
 
-        // Remove the 4-byte pretcode /AND/ a legacy argument that is ignored.
-        GuestSP += sizeof(SigFrame_i32) - 8;
-        GuestSP = FEXCore::AlignUp(GuestSP, alignof(SigFrame_i32));
+      // Remove the 4-byte pretcode.
+      GuestSP += sizeof(RTSigFrame_i32) - 4;
+      GuestSP = FEXCore::AlignUp(GuestSP, alignof(RTSigFrame_i32));
 
-        if (SupportsAVX) {
-          GuestSP += sizeof(FEXCore::x86::xstate);
-          GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86::xstate));
-        } else {
-          GuestSP += sizeof(FEXCore::x86::_libc_fpstate);
-          GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86::_libc_fpstate));
-        }
+      if (SupportsAVX) {
+        GuestSP += sizeof(FEXCore::x86::xstate);
+        GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86::xstate));
       } else {
-        // Signal frame layout on stack needs to be as follows
-        // RTSigFrame_i32
-        // FPState
-        // Host stack location
-
-        // Remove the 4-byte pretcode.
-        GuestSP += sizeof(RTSigFrame_i32) - 4;
-        GuestSP = FEXCore::AlignUp(GuestSP, alignof(RTSigFrame_i32));
-
-        if (SupportsAVX) {
-          GuestSP += sizeof(FEXCore::x86::xstate);
-          GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86::xstate));
-        } else {
-          GuestSP += sizeof(FEXCore::x86::_libc_fpstate);
-          GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86::_libc_fpstate));
-        }
+        GuestSP += sizeof(FEXCore::x86::_libc_fpstate);
+        GuestSP = FEXCore::AlignUp(GuestSP, alignof(FEXCore::x86::_libc_fpstate));
       }
     }
-
-    OldSP = *reinterpret_cast<uint64_t*>(GuestSP);
   }
+
+  uint64_t OldSP = *reinterpret_cast<uint64_t*>(GuestSP);
 
   uintptr_t NewSP = OldSP;
   auto Context = reinterpret_cast<ArchHelpers::Context::ContextBackup*>(NewSP);
@@ -503,103 +498,7 @@ bool SignalDelegator::HandleSIGILL(FEX::HLE::ThreadStateObject* ThreadObject, in
     return true;
   }
 
-  if (ArchHelpers::Context::GetPc(ucontext) == Config.PauseReturnInstruction) {
-    RestoreThreadState(Thread, ucontext, RestoreType::TYPE_PAUSE);
-
-    // Ref count our faults
-    // We use this to track if it is safe to clear cache
-    --Thread->CurrentFrame->SignalHandlerRefCounter;
-    return true;
-  }
-
   return false;
-}
-
-bool SignalDelegator::HandleSignalPause(FEXCore::Core::InternalThreadState* Thread, int* SignalPtr, void* info, void* ucontext) {
-  auto Signal = *SignalPtr;
-  auto ThreadObject = FEX::HLE::ThreadManager::GetStateObjectFromFEXCoreThread(Thread);
-  SignalEvent SignalReason = ThreadObject->SignalReason.load();
-  auto Frame = Thread->CurrentFrame;
-
-  if (SignalReason == SignalEvent::Pause) {
-    // Store our thread state so we can come back to this
-    StoreThreadState(Thread, Signal, ucontext);
-
-    if (CTX->IsAddressInCodeBuffer(Thread, ArchHelpers::Context::GetPc(ucontext))) {
-      // We are in jit, SRA must be spilled
-      ArchHelpers::Context::SetPc(ucontext, Config.ThreadPauseHandlerAddressSpillSRA);
-    } else {
-      // We are in non-jit, SRA is already spilled
-#if defined(ASSERTIONS_ENABLED) && ASSERTIONS_ENABLED
-      LOGMAN_THROW_A_FMT(!IsAddressInDispatcher(ArchHelpers::Context::GetPc(ucontext)), "Signals in dispatcher have unsynchronized "
-                                                                                        "context");
-#endif
-      ArchHelpers::Context::SetPc(ucontext, Config.ThreadPauseHandlerAddress);
-    }
-
-    // Set our state register to point to our guest thread data
-    ArchHelpers::Context::SetState(ucontext, reinterpret_cast<uint64_t>(Frame));
-
-    // Ref count our faults
-    // We use this to track if it is safe to clear cache
-    ++Thread->CurrentFrame->SignalHandlerRefCounter;
-
-    ThreadObject->SignalReason.store(SignalEvent::Nothing);
-    return true;
-  }
-
-  if (SignalReason == SignalEvent::Stop) {
-    // Our thread is stopping
-    // We don't care about anything at this point
-    // Set the stack to our starting location when we entered the core and get out safely
-    ArchHelpers::Context::SetSp(ucontext, Frame->ReturningStackLocation);
-
-    // Our ref counting doesn't matter anymore
-    Thread->CurrentFrame->SignalHandlerRefCounter = 0;
-
-    // Set the new PC
-    if (CTX->IsAddressInCodeBuffer(Thread, ArchHelpers::Context::GetPc(ucontext))) {
-      // We are in jit, SRA must be spilled
-      ArchHelpers::Context::SetPc(ucontext, Config.ThreadStopHandlerAddressSpillSRA);
-    } else {
-      // We are in non-jit, SRA is already spilled
-#if defined(ASSERTIONS_ENABLED) && ASSERTIONS_ENABLED
-      LOGMAN_THROW_A_FMT(!IsAddressInDispatcher(ArchHelpers::Context::GetPc(ucontext)), "Signals in dispatcher have unsynchronized "
-                                                                                        "context");
-#endif
-      ArchHelpers::Context::SetPc(ucontext, Config.ThreadStopHandlerAddress);
-    }
-
-    // We need to be a little bit careful here
-    // If we were already paused (due to GDB) and we are immediately stopping (due to gdb kill)
-    // Then we need to ensure we don't double decrement our idle thread counter
-    if (ThreadObject->ThreadSleeping) {
-      // If the thread was sleeping then its idle counter was decremented
-      // Reincrement it here to not break logic
-      FEX::HLE::_SyscallHandler->TM.IncrementIdleRefCount();
-    }
-
-    ThreadObject->SignalReason.store(SignalEvent::Nothing);
-    return true;
-  }
-
-  if (SignalReason == SignalEvent::Return || SignalReason == SignalEvent::ReturnRT) {
-    RestoreThreadState(Thread, ucontext, SignalReason == SignalEvent::ReturnRT ? RestoreType::TYPE_REALTIME : RestoreType::TYPE_NONREALTIME);
-
-    // Ref count our faults
-    // We use this to track if it is safe to clear cache
-    --Thread->CurrentFrame->SignalHandlerRefCounter;
-
-    ThreadObject->SignalReason.store(SignalEvent::Nothing);
-    return true;
-  }
-  return false;
-}
-
-void SignalDelegator::SignalThread(FEXCore::Core::InternalThreadState* Thread, SignalEvent Event) {
-  auto ThreadObject = FEX::HLE::ThreadManager::GetStateObjectFromFEXCoreThread(Thread);
-  ThreadObject->SignalReason.store(Event);
-  FHU::Syscalls::tgkill(ThreadObject->ThreadInfo.PID, ThreadObject->ThreadInfo.TID, SignalDelegator::SIGNAL_FOR_PAUSE);
 }
 
 /**  @} */
@@ -1037,10 +936,6 @@ SignalDelegator::SignalDelegator(FEXCore::Context::Context* _CTX, const std::str
     },
     true);
 
-  const auto PauseHandler = [](FEX::HLE::ThreadStateObject* ThreadObject, int* SignalPtr, void* info, void* ucontext) -> bool {
-    return ThreadObject->SignalInfo.Delegator->HandleSignalPause(ThreadObject->Thread, SignalPtr, info, ucontext);
-  };
-
   const auto SigillHandler = [](FEX::HLE::ThreadStateObject* ThreadObject, int* SignalPtr, void* info, void* ucontext) -> bool {
     return ThreadObject->SignalInfo.Delegator->HandleSIGILL(ThreadObject, SignalPtr, info, ucontext);
   };
@@ -1079,8 +974,6 @@ SignalDelegator::SignalDelegator(FEXCore::Context::Context* _CTX, const std::str
 
   RegisterHostSignalHandler(SIGBUS, SigbusHandler, true);
 #endif
-  // Register pause signal handler.
-  RegisterHostSignalHandler(SignalDelegator::SIGNAL_FOR_PAUSE, PauseHandler, true);
 }
 
 SignalDelegator::~SignalDelegator() {
@@ -1377,11 +1270,6 @@ uint64_t SignalDelegator::GuestSigSuspend(FEX::HLE::ThreadStateObject* Thread, u
       sigaddset(&HostSet, i + 1);
     }
   }
-
-  // Additionally we must always listen to SIGNAL_FOR_PAUSE
-  // This technically forces us in to a race but should be fine
-  // SIGBUS and SIGILL can't happen so we don't need to listen for them
-  // sigaddset(&HostSet, SIGNAL_FOR_PAUSE);
 
   // Spin this in a loop until we aren't sigsuspended
   // This can happen in the case that the guest has sent signal that we can't block

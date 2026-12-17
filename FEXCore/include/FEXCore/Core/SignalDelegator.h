@@ -37,11 +37,6 @@ struct SignalDelegatorConfig {
   uint64_t SignalHandlerReturnAddress {};
   uint64_t SignalHandlerReturnAddressRT {};
 
-  // Pause handlers.
-  uint64_t PauseReturnInstruction {};
-  uint64_t ThreadPauseHandlerAddressSpillSRA {};
-  uint64_t ThreadPauseHandlerAddress {};
-
   // Stop handlers.
   uint64_t ThreadStopHandlerAddressSpillSRA;
   uint64_t ThreadStopHandlerAddress {};

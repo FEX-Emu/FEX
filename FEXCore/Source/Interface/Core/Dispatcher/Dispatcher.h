@@ -79,8 +79,6 @@ private:
   uint64_t AbsoluteLoopTopAddressFillSRA {};
   uint64_t AbsoluteLoopTopAddressEnterEC {};
   uint64_t AbsoluteLoopTopAddressEnterECFillSRA {};
-  uint64_t ThreadPauseHandlerAddress {};
-  uint64_t ThreadPauseHandlerAddressSpillSRA {};
   uint64_t ThreadDispatchSyscallHandler {};
   uint64_t ThreadDispatchCPUIDHandler {};
   uint64_t ThreadDispatchRemoveCodeEntry {};
@@ -89,7 +87,6 @@ private:
   uint64_t SignalHandlerReturnAddressRT {};
   uint64_t GuestSignal_SynchronousFault {};
 
-  uint64_t PauseReturnInstruction {};
   std::array<uint64_t, FallbackABI::FABI_UNKNOWN> ABIPointers {};
   /**  @} */
 

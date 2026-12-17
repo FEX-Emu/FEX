@@ -308,10 +308,6 @@ public:
     return this;
   }
 
-  void SleepThread(FEXCore::Context::Context* CTX, FEXCore::Core::CpuStateFrame* Frame) override {
-    TM.SleepThread(CTX, Frame);
-  }
-
   bool NeedXIDCheck() const {
     return NeedToCheckXID;
   }
