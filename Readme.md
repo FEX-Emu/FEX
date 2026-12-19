@@ -36,3 +36,5 @@ Follow the guide on the official FEX-Emu Wiki [here](https://wiki.fex-emu.com/in
 
 ### Navigating the Source
 See the [Source Outline](docs/SourceOutline.md) for more information.
+
+
