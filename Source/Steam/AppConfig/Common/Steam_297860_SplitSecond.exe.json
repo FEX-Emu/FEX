@@ -1,0 +1,8 @@
+{
+  "Comment": [
+    "This version of SecuROM requires x87 FIP emulation"
+  ],
+  "Config": {
+    "JITFeatures": "enablex87fip"
+  }
+}
