@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#ifdef __cplusplus
 #include <exception>
 #include <winternl.h>
 
@@ -65,9 +66,16 @@ void UnimplementedLog(const char* Func);
     NtTerminateProcess(NtCurrentProcess(), 0);         \
     __fastfail(0);                                     \
   } while (0)
+#endif
+
+#ifdef __cplusplus
+#define EXTERN_C extern "C"
+#else
+#define EXTERN_C
+#endif
 
 #define DLLEXPORT_FUNC(Ret, Name, Args) \
-  extern "C" Ret Name Args;             \
+  EXTERN_C Ret Name Args;               \
   Ret(*__imp_##Name) Args = Name;       \
   Ret(*__imp_aux_##Name) Args = Name;   \
   Ret Name Args
