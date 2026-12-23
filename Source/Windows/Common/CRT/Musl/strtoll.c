@@ -6,8 +6,9 @@
 #include <inttypes.h>
 #include <errno.h>
 #include <limits.h>
+#include "../../Priv.h"
 
-long long strtoll(const char* s, char** p, int base) {
+DLLEXPORT_FUNC(long long, strtoll, (const char* s, char** p, int base)) {
   intmax_t x = strtoimax(s, p, base);
   if (x > LLONG_MAX) {
     errno = ERANGE;

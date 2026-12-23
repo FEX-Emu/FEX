@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <ctype.h>
 #include <stdio.h>
+#include "../../Priv.h"
 
 /* Lookup table for digit values. -1==255>=36 -> invalid */
 static const unsigned char digits[] = {
@@ -20,7 +21,7 @@ static const unsigned char digits[] = {
   -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
 };
 
-uintmax_t strtoumax(const char* s1, char** p, int base) {
+DLLEXPORT_FUNC(uintmax_t, strtoumax, (const char* s1, char** p, int base)) {
   const unsigned char* s = (const unsigned char*)s1;
   size_t x1, z1;
   uintmax_t x, z = 0;
