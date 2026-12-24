@@ -53,16 +53,21 @@ namespace ProductNames {
   static const char ARM_X4[] = "Cortex-X4";
   static const char ARM_X925[] = "Cortex-X925";
   static const char ARM_C1Ultra[] = "C1-Ultra";
+  static const char ARM_C2Ultra[] = "C2-Ultra";
   static const char ARM_N1[] = "Neoverse N1";
   static const char ARM_N2[] = "Neoverse N2";
   static const char ARM_N3[] = "Neoverse N3";
   static const char ARM_E1[] = "Neoverse E1";
   static const char ARM_A35[] = "Cortex-A35";
+  static const char ARM_A34[] = "Cortex-A34";
+  static const char ARM_A320[] = "Cortex-A320";
   static const char ARM_A53[] = "Cortex-A53";
   static const char ARM_A55[] = "Cortex-A55";
   static const char ARM_A65[] = "Cortex-A65";
+  static const char ARM_A65AE[] = "Cortex-A65AE";
   static const char ARM_A510[] = "Cortex-A510";
   static const char ARM_A520[] = "Cortex-A520";
+  static const char ARM_A520AE[] = "Cortex-A520AE";
   static const char ARM_C1Nano[] = "C1-Nano";
 
   static const char ARM_Kryo200[] = "Kryo 2xx";
@@ -199,7 +204,7 @@ void CPUIDEmu::SetupHostHybridFlag() {
   // CPU priority order
   // This is mostly arbitrary but will sort by some sort of CPU priority by performance
   // Relative list so things they will commonly end up in big.little configurations sort of relate
-  static constexpr std::array<CPUMIDR, 80> CPUMIDRs = {{
+  static constexpr std::array<CPUMIDR, 86> CPUMIDRs = {{
     // Typically big CPU cores
     {0x51, 0x002, 1, ProductNames::ARM_ORYON_3}, // Qualcomm Oryon-3
     {0x51, 0x001, 1, ProductNames::ARM_ORYON_1}, // Qualcomm Oryon-1
@@ -218,6 +223,7 @@ void CPUIDEmu::SetupHostHybridFlag() {
     {0x61, 0x023, 1, ProductNames::ARM_Firestorm_M1},    // Apple Firestorm (M1)
     {0x61, 0, 1, ProductNames::ARM_AppleSilicon},        // QEmu Apple Silicon
 
+    {0x41, 0xd96, 1, ProductNames::ARM_C2Ultra},   // C2-Ultra
     {0x41, 0xd8c, 1, ProductNames::ARM_C1Ultra},   // C1-Ultra
     {0x41, 0xd90, 1, ProductNames::ARM_C1Premium}, // C1-Premium
     {0x41, 0xd8b, 1, ProductNames::ARM_C1Pro},     // C1-Pro
@@ -238,6 +244,7 @@ void CPUIDEmu::SetupHostHybridFlag() {
     {0x41, 0xd47, 1, ProductNames::ARM_A710},      // A710
     {0x41, 0xd4C, 1, ProductNames::ARM_X1C},       // X1C
     {0x41, 0xd44, 1, ProductNames::ARM_X1},        // X1
+    {0x41, 0xd4b, 1, ProductNames::ARM_A78C},      // A78C
     {0x41, 0xd42, 1, ProductNames::ARM_A78AE},     // A78AE
     {0x41, 0xd41, 1, ProductNames::ARM_A78},       // A78
     {0x41, 0xd40, 1, ProductNames::ARM_V1},        // V1
@@ -280,14 +287,18 @@ void CPUIDEmu::SetupHostHybridFlag() {
     {0x61, 0x022, 0, ProductNames::ARM_Icestorm_M1},    // Apple Icestorm (M1)
 
     {0x41, 0xd8a, 1, ProductNames::ARM_C1Nano},   // C1-Nano
+    {0x41, 0xd88, 0, ProductNames::ARM_A520AE},   // A520AE
     {0x41, 0xd80, 0, ProductNames::ARM_A520},     // A520
     {0x41, 0xd46, 0, ProductNames::ARM_A510},     // A510
+    {0x41, 0xd43, 0, ProductNames::ARM_A65AE},    // A65AE
     {0x41, 0xd06, 0, ProductNames::ARM_A65},      // A65
     {0x41, 0xd05, 0, ProductNames::ARM_A55},      // A55
     {0x51, 0x805, 0, ProductNames::ARM_Kryo400S}, // Kryo 4xx/5xx Silver (A55 based)
     {0x51, 0x803, 0, ProductNames::ARM_Kryo300S}, // Kryo 3xx Silver (A55 based)
     {0x41, 0xd03, 0, ProductNames::ARM_A53},      // A53
     {0x51, 0x801, 0, ProductNames::ARM_Kryo200S}, // Kryo 2xx Silver (A53 based)
+    {0x41, 0xd8f, 0, ProductNames::ARM_A320},     // A320
+    {0x41, 0xd02, 0, ProductNames::ARM_A34},      // A34
     {0x41, 0xd04, 0, ProductNames::ARM_A35},      // A35
 
     {0x41, 0, 0, ProductNames::ARM_UNKNOWN}, // Invalid CPU or Apple CPU inside Parallels VM
