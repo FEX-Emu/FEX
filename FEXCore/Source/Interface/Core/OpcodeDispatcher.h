@@ -1301,8 +1301,11 @@ public:
     if (SRAOnly) {
       const uint64_t GPRMask = ((1ull << (AFIndex - GPR0Index + 1)) - 1) << GPR0Index;
       const uint64_t FPRMask = ((1ull << (FPR15Index - FPR0Index + 1)) - 1) << FPR0Index;
+      // DF is also flushed so the context holds it at every instruction boundary, as state reconstruction for
+      // inline self-modifying code reads it from there.
+      const uint64_t DFMask = 1ull << DFIndex;
 
-      Mask &= (GPRMask | FPRMask);
+      Mask &= (GPRMask | FPRMask | DFMask);
       Bits &= Mask;
     }
 
