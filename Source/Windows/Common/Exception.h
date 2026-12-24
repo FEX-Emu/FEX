@@ -17,6 +17,12 @@ static inline EXCEPTION_RECORD ReconstructExceptionRecordFromSynchronousFault(FE
   // Need to translate exception record in synchronous fault handler.
   switch (Fault.Signal) {
   case FEXCore::Core::FAULT_SIGILL: Record.ExceptionCode = EXCEPTION_ILLEGAL_INSTRUCTION; break;
+  case FEXCore::Core::FAULT_SIGFPE:
+    switch (Fault.TrapNo) {
+    case FEXCore::X86State::X86_TRAPNO_DE: Record.ExceptionCode = EXCEPTION_INT_DIVIDE_BY_ZERO; break;
+    default: LogMan::Msg::EFmt("Unknown SIGFPE trap: {}", Fault.TrapNo); break;
+    }
+    break;
   case FEXCore::Core::FAULT_SIGTRAP:
     switch (Fault.TrapNo) {
     case FEXCore::X86State::X86_TRAPNO_DB: Record.ExceptionCode = EXCEPTION_SINGLE_STEP; break;
@@ -47,6 +53,12 @@ static inline EXCEPTION_RECORD HandleGuestException(FEXCore::Core::CpuStateFrame
 
   switch (Fault.Signal) {
   case FEXCore::Core::FAULT_SIGILL: Dst.ExceptionCode = EXCEPTION_ILLEGAL_INSTRUCTION; return Dst;
+  case FEXCore::Core::FAULT_SIGFPE:
+    switch (Fault.TrapNo) {
+    case FEXCore::X86State::X86_TRAPNO_DE: Dst.ExceptionCode = EXCEPTION_INT_DIVIDE_BY_ZERO; return Dst;
+    default: LogMan::Msg::EFmt("Unknown SIGFPE trap: {}", Fault.TrapNo); break;
+    }
+    break;
   case FEXCore::Core::FAULT_SIGTRAP:
     switch (Fault.TrapNo) {
     case FEXCore::X86State::X86_TRAPNO_DB: Dst.ExceptionCode = EXCEPTION_SINGLE_STEP; return Dst;
