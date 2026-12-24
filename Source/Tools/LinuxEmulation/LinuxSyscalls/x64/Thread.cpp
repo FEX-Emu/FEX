@@ -261,8 +261,8 @@ void RegisterThread(FEX::HLE::SyscallHandler* Handler) {
         .args =
           {
 
-            .flags = flags & ~CSIGNAL, // This no longer contains CSIGNAL
-            .pidfd = 0,                // For clone, pidfd is duplicated here
+            .flags = flags & ~CSIGNAL,                        // This no longer contains CSIGNAL
+            .pidfd = reinterpret_cast<uint64_t>(parent_tid), // For clone, pidfd is duplicated here
             .child_tid = reinterpret_cast<uint64_t>(child_tid),
             .parent_tid = reinterpret_cast<uint64_t>(parent_tid),
             .exit_signal = flags & CSIGNAL,

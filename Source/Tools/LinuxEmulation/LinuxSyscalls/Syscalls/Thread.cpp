@@ -254,8 +254,10 @@ uint64_t HandleNewClone(FEX::HLE::ThreadStateObject* Thread, FEXCore::Context::C
   return Thread->StatusCode;
 }
 
-static int CloneFork(uint32_t flags, uint64_t exit_signal) {
-  return ::syscall(SYSCALL_DEF(clone), (flags & (CLONE_FS | CLONE_FILES)) | exit_signal, nullptr, nullptr, nullptr, nullptr);
+static int CloneFork(uint32_t flags, uint64_t exit_signal, int* pidfd) {
+  // With CLONE_PIDFD the kernel writes the pidfd to the parent_tid argument. CLONE_PARENT_SETTID is emulated by the caller, so there is no
+  // conflict over that argument.
+  return ::syscall(SYSCALL_DEF(clone), (flags & (CLONE_FS | CLONE_FILES | CLONE_PIDFD)) | exit_signal, nullptr, pidfd, nullptr, nullptr);
 }
 
 uint64_t ForkGuest(FEXCore::Core::InternalThreadState* Thread, FEXCore::Core::CpuStateFrame* Frame, FEX::HLE::clone3_args* args) {
@@ -264,6 +266,7 @@ uint64_t ForkGuest(FEXCore::Core::InternalThreadState* Thread, FEXCore::Core::Cp
   const uint64_t stack_size = args->args.stack_size;
   auto parent_tid = reinterpret_cast<pid_t*>(args->args.parent_tid);
   auto child_tid = reinterpret_cast<pid_t*>(args->args.child_tid);
+  auto pidfd = reinterpret_cast<int*>(args->args.pidfd);
   auto tls = reinterpret_cast<void*>(args->args.tls);
   const uint64_t exit_signal = args->args.exit_signal;
 
@@ -292,7 +295,7 @@ uint64_t ForkGuest(FEXCore::Core::InternalThreadState* Thread, FEXCore::Core::Cp
 
     // XXX: We don't currently support a real `vfork` as it causes problems.
     // Currently behaves like a fork (with wait after the fact), which isn't correct. Need to find where the problem is
-    Result = CloneFork(flags, exit_signal);
+    Result = CloneFork(flags, exit_signal, pidfd);
 
     if (Result == 0) {
       // Close the read end of the pipe.
@@ -303,7 +306,7 @@ uint64_t ForkGuest(FEXCore::Core::InternalThreadState* Thread, FEXCore::Core::Cp
       close(VForkFDs[1]);
     }
   } else {
-    Result = CloneFork(flags, exit_signal);
+    Result = CloneFork(flags, exit_signal, pidfd);
   }
   const bool IsChild = Result == 0;
 
