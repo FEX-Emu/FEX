@@ -15,7 +15,7 @@
       "DOTPROD",
       "SVE2_1"
     ],
-    "BinaryCacheVersion": 53
+    "BinaryCacheVersion": 54
   },
   "Instructions": {
     "vpshufb xmm0, xmm1, xmm2": {
@@ -6107,6 +6107,694 @@
       "ExpectedArm64ASM": [
         "ldr x20, [x6]",
         "lsr x4, x20, x7"
+      ]
+    },
+    "cmpoxadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 14,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE0 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "cmp w1, w21",
+        "csel w2, w22, wzr, vs",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x18",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmpoxadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 12,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE0 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "cmp x1, x6",
+        "csel x2, x7, xzr, vs",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x18",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
+      ]
+    },
+    "cmpnoxadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 14,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE1 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "cmp w1, w21",
+        "csel w2, w22, wzr, vc",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x18",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmpnoxadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 12,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE1 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "cmp x1, x6",
+        "csel x2, x7, xzr, vc",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x18",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
+      ]
+    },
+    "cmpbxadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 14,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE2 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "cmp w1, w21",
+        "csel w2, w22, wzr, lo",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x18",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmpbxadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 12,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE2 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "cmp x1, x6",
+        "csel x2, x7, xzr, lo",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x18",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
+      ]
+    },
+    "cmpnbxadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 14,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE3 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "cmp w1, w21",
+        "csel w2, w22, wzr, hs",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x18",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmpnbxadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 12,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE3 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "cmp x1, x6",
+        "csel x2, x7, xzr, hs",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x18",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
+      ]
+    },
+    "cmpzxadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 14,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE4 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "cmp w1, w21",
+        "csel w2, w22, wzr, eq",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x18",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmpzxadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 12,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE4 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "cmp x1, x6",
+        "csel x2, x7, xzr, eq",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x18",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
+      ]
+    },
+    "cmpnzxadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 14,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE5 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "cmp w1, w21",
+        "csel w2, w22, wzr, ne",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x18",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmpnzxadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 12,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE5 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "cmp x1, x6",
+        "csel x2, x7, xzr, ne",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x18",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
+      ]
+    },
+    "cmpbexadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 14,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE6 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "cmp w1, w21",
+        "csel w2, w22, wzr, ls",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x18",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmpbexadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 12,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE6 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "cmp x1, x6",
+        "csel x2, x7, xzr, ls",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x18",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
+      ]
+    },
+    "cmpnbexadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 14,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE7 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "cmp w1, w21",
+        "csel w2, w22, wzr, hi",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x18",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmpnbexadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 12,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE7 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "cmp x1, x6",
+        "csel x2, x7, xzr, hi",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x18",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
+      ]
+    },
+    "cmpsxadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 14,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE8 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "cmp w1, w21",
+        "csel w2, w22, wzr, mi",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x18",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmpsxadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 12,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE8 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "cmp x1, x6",
+        "csel x2, x7, xzr, mi",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x18",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
+      ]
+    },
+    "cmpnsxadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 14,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE9 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "cmp w1, w21",
+        "csel w2, w22, wzr, pl",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x18",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmpnsxadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 12,
+      "Comment": [
+        "Map 2 0x66 0b01 0xE9 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "cmp x1, x6",
+        "csel x2, x7, xzr, pl",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x18",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
+      ]
+    },
+    "cmppxadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 18,
+      "Comment": [
+        "Map 2 0x66 0b01 0xEA 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "sub w2, w1, w21",
+        "eor w2, w2, w2, lsr #4",
+        "eor w2, w2, w2, lsr #2",
+        "eor w2, w2, w2, lsr #1",
+        "tst w2, #0x1",
+        "csel w2, w22, wzr, eq",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x28",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmppxadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 16,
+      "Comment": [
+        "Map 2 0x66 0b01 0xEA 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "sub w2, w1, w6",
+        "eor w2, w2, w2, lsr #4",
+        "eor w2, w2, w2, lsr #2",
+        "eor w2, w2, w2, lsr #1",
+        "tst w2, #0x1",
+        "csel x2, x7, xzr, eq",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x28",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
+      ]
+    },
+    "cmpnpxadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 18,
+      "Comment": [
+        "Map 2 0x66 0b01 0xEB 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "sub w2, w1, w21",
+        "eor w2, w2, w2, lsr #4",
+        "eor w2, w2, w2, lsr #2",
+        "eor w2, w2, w2, lsr #1",
+        "tst w2, #0x1",
+        "csel w2, w22, wzr, ne",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x28",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmpnpxadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 16,
+      "Comment": [
+        "Map 2 0x66 0b01 0xEB 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "sub w2, w1, w6",
+        "eor w2, w2, w2, lsr #4",
+        "eor w2, w2, w2, lsr #2",
+        "eor w2, w2, w2, lsr #1",
+        "tst w2, #0x1",
+        "csel x2, x7, xzr, ne",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x28",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
+      ]
+    },
+    "cmplxadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 14,
+      "Comment": [
+        "Map 2 0x66 0b01 0xEC 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "cmp w1, w21",
+        "csel w2, w22, wzr, lt",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x18",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmplxadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 12,
+      "Comment": [
+        "Map 2 0x66 0b01 0xEC 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "cmp x1, x6",
+        "csel x2, x7, xzr, lt",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x18",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
+      ]
+    },
+    "cmpnlxadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 14,
+      "Comment": [
+        "Map 2 0x66 0b01 0xED 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "cmp w1, w21",
+        "csel w2, w22, wzr, ge",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x18",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmpnlxadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 12,
+      "Comment": [
+        "Map 2 0x66 0b01 0xED 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "cmp x1, x6",
+        "csel x2, x7, xzr, ge",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x18",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
+      ]
+    },
+    "cmplexadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 14,
+      "Comment": [
+        "Map 2 0x66 0b01 0xEE 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "cmp w1, w21",
+        "csel w2, w22, wzr, le",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x18",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmplexadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 12,
+      "Comment": [
+        "Map 2 0x66 0b01 0xEE 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "cmp x1, x6",
+        "csel x2, x7, xzr, le",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x18",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
+      ]
+    },
+    "cmpnlexadd [eax], ebx, ecx": {
+      "ExpectedInstructionCount": 14,
+      "Comment": [
+        "Map 2 0x66 0b01 0xEF 32-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, w4",
+        "mov w21, w6",
+        "mov w22, w7",
+        "ldar w1, [x20]",
+        "casa w22, w22, [x20]",
+        "mov w6, w1",
+        "cmp w1, w21",
+        "csel w2, w22, wzr, gt",
+        "add w2, w1, w2",
+        "casal w1, w2, [x20]",
+        "cmp w6, w1",
+        "b.ne #-0x18",
+        "eor x27, x6, x21",
+        "subs w26, w6, w21"
+      ]
+    },
+    "cmpnlexadd [rax], rbx, rcx": {
+      "ExpectedInstructionCount": 12,
+      "Comment": [
+        "Map 2 0x66 0b01 0xEF 64-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ldar x1, [x4]",
+        "casa x7, x7, [x4]",
+        "mov x20, x1",
+        "cmp x1, x6",
+        "csel x2, x7, xzr, gt",
+        "add x2, x1, x2",
+        "casal x1, x2, [x4]",
+        "cmp x20, x1",
+        "b.ne #-0x18",
+        "eor x27, x20, x6",
+        "subs x26, x20, x6",
+        "mov x6, x20"
       ]
     }
   }
