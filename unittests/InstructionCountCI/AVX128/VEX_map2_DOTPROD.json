@@ -16,16 +16,11 @@
     "BinaryCacheVersion": 55
   },
   "Instructions": {
-    "vpdpbusd xmm0, xmm1, xmm2": {
+    "{vex} vpdpbusd xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 9,
       "Comment": [
-        "Map 2 0b01 0x50 128-bit",
-        "vpdpbusd xmm0, xmm1, xmm2",
-        "NASM only emits the EVEX encoding, hand encode the VEX form"
-      ],
-      "x86Insts": [
-        "db 0xc4, 0xe2, 0x71, 0x50, 0xc2"
+        "Map 2 0b01 0x50 128-bit"
       ],
       "ExpectedArm64ASM": [
         "movi v2.16b, #0x80",
@@ -39,16 +34,11 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "vpdpbusd ymm0, ymm1, ymm2": {
+    "{vex} vpdpbusd ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 18,
       "Comment": [
-        "Map 2 0b01 0x50 256-bit",
-        "vpdpbusd ymm0, ymm1, ymm2",
-        "NASM only emits the EVEX encoding, hand encode the VEX form"
-      ],
-      "x86Insts": [
-        "db 0xc4, 0xe2, 0x75, 0x50, 0xc2"
+        "Map 2 0b01 0x50 256-bit"
       ],
       "ExpectedArm64ASM": [
         "ldr q2, [x28, #192]",
@@ -71,16 +61,11 @@
         "str q2, [x28, #192]"
       ]
     },
-    "vpdpbusds xmm0, xmm1, xmm2": {
+    "{vex} vpdpbusds xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 9,
       "Comment": [
-        "Map 2 0b01 0x51 128-bit",
-        "vpdpbusds xmm0, xmm1, xmm2",
-        "NASM only emits the EVEX encoding, hand encode the VEX form"
-      ],
-      "x86Insts": [
-        "db 0xc4, 0xe2, 0x71, 0x51, 0xc2"
+        "Map 2 0b01 0x51 128-bit"
       ],
       "ExpectedArm64ASM": [
         "movi v2.2d, #0x0",
@@ -94,16 +79,11 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "vpdpbusds ymm0, ymm1, ymm2": {
+    "{vex} vpdpbusds ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 20,
       "Comment": [
-        "Map 2 0b01 0x51 256-bit",
-        "vpdpbusds ymm0, ymm1, ymm2",
-        "NASM only emits the EVEX encoding, hand encode the VEX form"
-      ],
-      "x86Insts": [
-        "db 0xc4, 0xe2, 0x75, 0x51, 0xc2"
+        "Map 2 0b01 0x51 256-bit"
       ],
       "ExpectedArm64ASM": [
         "ldr q2, [x28, #192]",
@@ -128,7 +108,7 @@
         "str q2, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x73, 0x50, 0xc2; {vex} vpdpbssd xmm0, xmm1, xmm2": {
+    "{vex} vpdpbssd xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 2,
       "Comment": [
@@ -139,7 +119,7 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x77, 0x50, 0xc2 ; {vex} vpdpbssd ymm0, ymm1, ymm2": {
+    "{vex} vpdpbssd ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 6,
       "Comment": [
@@ -154,7 +134,7 @@
         "str q2, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x73, 0x51, 0xc2 ; {vex} vpdpbssds xmm0, xmm1, xmm2": {
+    "{vex} vpdpbssds xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 5,
       "Comment": [
@@ -168,7 +148,7 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x77, 0x51, 0xc2 ; {vex} vpdpbssds ymm0, ymm1, ymm2": {
+    "{vex} vpdpbssds ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 12,
       "Comment": [
@@ -189,7 +169,7 @@
         "str q2, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x72, 0x50, 0xc2 ; {vex} vpdpbsud xmm0, xmm1, xmm2": {
+    "{vex} vpdpbsud xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 9,
       "Comment": [
@@ -207,7 +187,7 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x76, 0x50, 0xc2 ; {vex} vpdpbsud ymm0, ymm1, ymm2": {
+    "{vex} vpdpbsud ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 18,
       "Comment": [
@@ -234,7 +214,7 @@
         "str q2, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x72, 0x51, 0xc2 ; {vex} vpdpbsuds xmm0, xmm1, xmm2": {
+    "{vex} vpdpbsuds xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 9,
       "Comment": [
@@ -252,7 +232,7 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x76, 0x51, 0xc2 ; {vex} vpdpbsuds ymm0, ymm1, ymm2": {
+    "{vex} vpdpbsuds ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 20,
       "Comment": [
@@ -281,7 +261,7 @@
         "str q2, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x70, 0x50, 0xc2 ; {vex} vpdpbuud xmm0, xmm1, xmm2": {
+    "{vex} vpdpbuud xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 2,
       "Comment": [
@@ -292,7 +272,7 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x74, 0x50, 0xc2 ; {vex} vpdpbuud ymm0, ymm1, ymm2": {
+    "{vex} vpdpbuud ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 6,
       "Comment": [
@@ -307,7 +287,7 @@
         "str q2, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x70, 0x51, 0xc2; {vex} vpdpbuuds xmm0, xmm1, xmm2": {
+    "{vex} vpdpbuuds xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 4,
       "Comment": [
@@ -320,7 +300,7 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x74, 0x51, 0xc2 ; {vex} vpdpbuuds ymm0, ymm1, ymm2": {
+    "{vex} vpdpbuuds ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 10,
       "Comment": [
@@ -339,16 +319,11 @@
         "str q2, [x28, #192]"
       ]
     },
-    "vpdpwssd xmm0, xmm1, xmm2": {
+    "{vex} vpdpwssd xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 5,
       "Comment": [
-        "Map 2 0b01 0x52 128-bit",
-        "vpdpwssd xmm0, xmm1, xmm2",
-        "NASM only emits the EVEX encoding, hand encode the VEX form"
-      ],
-      "x86Insts": [
-        "db 0xc4, 0xe2, 0x71, 0x52, 0xc2"
+        "Map 2 0b01 0x52 128-bit"
       ],
       "ExpectedArm64ASM": [
         "smull v2.4s, v17.4h, v18.4h",
@@ -358,16 +333,11 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "vpdpwssd ymm0, ymm1, ymm2": {
+    "{vex} vpdpwssd ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 12,
       "Comment": [
-        "Map 2 0b01 0x52 256-bit",
-        "vpdpwssd ymm0, ymm1, ymm2",
-        "NASM only emits the EVEX encoding, hand encode the VEX form"
-      ],
-      "x86Insts": [
-        "db 0xc4, 0xe2, 0x75, 0x52, 0xc2"
+        "Map 2 0b01 0x52 256-bit"
       ],
       "ExpectedArm64ASM": [
         "ldr q2, [x28, #192]",
@@ -384,16 +354,11 @@
         "str q2, [x28, #192]"
       ]
     },
-    "vpdpwssds xmm0, xmm1, xmm2": {
+    "{vex} vpdpwssds xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 6,
       "Comment": [
-        "Map 2 0b01 0x53 128-bit",
-        "vpdpwssds xmm0, xmm1, xmm2",
-        "NASM only emits the EVEX encoding, hand encode the VEX form"
-      ],
-      "x86Insts": [
-        "db 0xc4, 0xe2, 0x71, 0x53, 0xc2"
+        "Map 2 0b01 0x53 128-bit"
       ],
       "ExpectedArm64ASM": [
         "smull v2.4s, v17.4h, v18.4h",
@@ -404,16 +369,11 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "vpdpwssds ymm0, ymm1, ymm2": {
+    "{vex} vpdpwssds ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 14,
       "Comment": [
-        "Map 2 0b01 0x53 256-bit",
-        "vpdpwssds ymm0, ymm1, ymm2",
-        "NASM only emits the EVEX encoding, hand encode the VEX form"
-      ],
-      "x86Insts": [
-        "db 0xc4, 0xe2, 0x75, 0x53, 0xc2"
+        "Map 2 0b01 0x53 256-bit"
       ],
       "ExpectedArm64ASM": [
         "ldr q2, [x28, #192]",
@@ -432,7 +392,7 @@
         "str q2, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x72, 0xd2, 0xc2 ; {vex} vpdpwsud xmm0, xmm1, xmm2": {
+    "{vex} vpdpwsud xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 9,
       "Comment": [
@@ -450,7 +410,7 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x76, 0xd2, 0xc2 ; {vex} vpdpwsud ymm0, ymm1, ymm2": {
+    "{vex} vpdpwsud ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 20,
       "Comment": [
@@ -479,7 +439,7 @@
         "str q2, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x72, 0xd3, 0xc2 ; {vex} vpdpwsuds xmm0, xmm1, xmm2": {
+    "{vex} vpdpwsuds xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 9,
       "Comment": [
@@ -497,7 +457,7 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x76, 0xd3, 0xc2 ; {vex} vpdpwsuds ymm0, ymm1, ymm2": {
+    "{vex} vpdpwsuds ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 20,
       "Comment": [
@@ -526,7 +486,7 @@
         "str q2, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x71, 0xd2, 0xc2 ; {vex} vpdpwusd xmm0, xmm1, xmm2": {
+    "{vex} vpdpwusd xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 9,
       "Comment": [
@@ -544,7 +504,7 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x75, 0xd2, 0xc2 ; {vex} vpdpwusd ymm0, ymm1, ymm2": {
+    "{vex} vpdpwusd ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 20,
       "Comment": [
@@ -573,7 +533,7 @@
         "str q2, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x71, 0xd3, 0xc2 ; {vex} vpdpwusds xmm0, xmm1, xmm2": {
+    "{vex} vpdpwusds xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 9,
       "Comment": [
@@ -591,7 +551,7 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x75, 0xd3, 0xc2 ; {vex} vpdpwusds ymm0, ymm1, ymm2": {
+    "{vex} vpdpwusds ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 20,
       "Comment": [
@@ -620,7 +580,7 @@
         "str q2, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x70, 0xd2, 0xc2 ; {vex} vpdpwuud xmm0, xmm1, xmm2": {
+    "{vex} vpdpwuud xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 5,
       "Comment": [
@@ -634,7 +594,7 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x74, 0xd2, 0xc2 ; {vex} vpdpwuud ymm0, ymm1, ymm2": {
+    "{vex} vpdpwuud ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 12,
       "Comment": [
@@ -655,7 +615,7 @@
         "str q2, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x70, 0xd3, 0xc2 ; {vex} vpdpwuuds xmm0, xmm1, xmm2": {
+    "{vex} vpdpwuuds xmm0, xmm1, xmm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 9,
       "Comment": [
@@ -673,7 +633,7 @@
         "stp xzr, xzr, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x74, 0xd3, 0xc2 ; {vex} vpdpwuuds ymm0, ymm1, ymm2": {
+    "{vex} vpdpwuuds ymm0, ymm1, ymm2": {
       "x86InstructionCount": 1,
       "ExpectedInstructionCount": 21,
       "Comment": [
