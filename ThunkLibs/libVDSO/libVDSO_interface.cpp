@@ -1,3 +1,10 @@
+#if __SIZEOF_POINTER__ == 4
+// Toolchains might set _TIME_BITS to 64.
+// We explicitly need the unredirected time32 functions and types.
+#undef _TIME_BITS
+#define _TIME_BITS 32
+#endif
+
 #include <common/GeneratorInterface.h>
 
 #include <sched.h>
