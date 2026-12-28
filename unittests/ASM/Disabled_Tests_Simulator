@@ -68,6 +68,24 @@ Test_Secondary/09_XX_01_15.asm
 Test_Secondary/09_XX_01_18.asm
 Test_Secondary/09_XX_01_19.asm
 
+Test_cmpccxadd/b_xadd.asm
+Test_cmpccxadd/be_xadd.asm
+Test_cmpccxadd/l_xadd.asm
+Test_cmpccxadd/le_xadd.asm
+Test_cmpccxadd/nb_xadd.asm
+Test_cmpccxadd/nbe_xadd.asm
+Test_cmpccxadd/nl_xadd.asm
+Test_cmpccxadd/nle_xadd.asm
+Test_cmpccxadd/no_xadd.asm
+Test_cmpccxadd/np_xadd.asm
+Test_cmpccxadd/ns_xadd.asm
+Test_cmpccxadd/nz_xadd.asm
+Test_cmpccxadd/o_xadd.asm
+Test_cmpccxadd/p_xadd.asm
+Test_cmpccxadd/s_xadd.asm
+Test_cmpccxadd/simple_alignment.asm
+Test_cmpccxadd/z_xadd.asm
+
 # Simulator doesn't handle rounding mode changes
 Test_Secondary/15_XX_2.asm
 Test_X87_F64/FLDCW_F64.asm
