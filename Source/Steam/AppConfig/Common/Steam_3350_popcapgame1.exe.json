@@ -1,0 +1,9 @@
+{
+  "Comment": [
+    "#6253",
+    "Throws Unable to load function <garbage> (KERNEL32.dll) if not x87 full precision."
+  ],
+  "Config": {
+    "X87ReducedPrecision": "0"
+  }
+}
