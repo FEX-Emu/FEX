@@ -35,4 +35,5 @@ This command will walk you through installing FEX through a PPA, and downloading
 Follow the guide on the official FEX-Emu Wiki [here](https://wiki.fex-emu.com/index.php/Development:Setting_up_FEX).
 
 ### Navigating the Source
-See the [Source Outline](docs/SourceOutline.md) for more information.
+See the [Documentation Home](docs/README.md) for an overview of the project documentation.
+For a guide to the code structure, see the [Source Outline](docs/SourceOutline.md).
