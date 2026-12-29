@@ -1,0 +1,10 @@
+{
+  "Comment": [
+    "#6250",
+    "The game fails to load a function from KERNEL32.dll if multiblock is enabled.",
+    "This seems to be related to inline SMC but hasn't been fully investigated."
+  ],
+  "Config": {
+    "Multiblock": "0"
+  }
+}
