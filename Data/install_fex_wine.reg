@@ -1,0 +1,8 @@
+Windows Registry Editor Version 5.00
+
+; Set FEX to the two emulators used for wow64.
+; This will break 32-bit application execution if executed on Windows.
+[HKEY_LOCAL_MACHINE\Software\Microsoft\Wow64\amd64]
+@="libarm64ecfex.dll"
+[HKEY_LOCAL_MACHINE\Software\Microsoft\Wow64\x86]
+@="libwow64fex.dll"
