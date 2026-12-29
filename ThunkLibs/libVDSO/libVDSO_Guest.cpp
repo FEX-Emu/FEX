@@ -6,6 +6,13 @@ desc: Linux VDSO thunking
 $end_info$
 */
 
+#if __SIZEOF_POINTER__ == 4
+// Toolchains might set _TIME_BITS to 64.
+// We explicitly need the unredirected time32 types.
+#undef _TIME_BITS
+#define _TIME_BITS 32
+#endif
+
 #include <stdio.h>
 #include <cstring>
 
