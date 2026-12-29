@@ -47,7 +47,7 @@ static void SignalHandler(int signal, siginfo_t* siginfo, void* context) {
 // live in SRA with a reload loop. SIGALRM fires asynchronously, the
 // handler modifies EIP, forcing FEX to spill and reload all register
 // state via SpillSRA. After returning, store all registers for comparison.
-__attribute__((nocf_check)) static void LoadRegsLoopAndStore() {
+__attribute__((nocf_check, naked, preserve_none)) static void LoadRegsLoopAndStore() {
   __asm volatile(R"(
     movaps xmm0, [%[v]]
     movaps xmm1, [%[v]+16]
@@ -89,8 +89,9 @@ __attribute__((nocf_check)) static void LoadRegsLoopAndStore() {
     movaps [%[res]+96], xmm5
     movaps [%[res]+112], xmm6
     movaps [%[res]+128], xmm7
-  )" ::[v] "r"(&xmm_values),
-                 [g] "r"(&gpr_values), [alarm] "m"(alarm_fired), [res] "r"(results), [test_ready] "m"(test_ready)
+    ret
+  )" ::[v] "i"(xmm_values),
+                 [g] "i"(gpr_values), [alarm] "m"(alarm_fired), [res] "i"(results), [test_ready] "m"(test_ready)
                  : "memory", "cc", "eax", "ecx", "edx");
 }
 
