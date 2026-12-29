@@ -580,13 +580,17 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_02h(uint32_t Leaf) const {
   return Res;
 }
 
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_03h(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
+}
+
 // 4: Deterministic cache parameters for each level
 FEXCore::CPUID::FunctionResults CPUIDEmu::Function_04h(uint32_t Leaf) const {
-  FEXCore::CPUID::FunctionResults Res {};
 #ifdef CPUID_AMD
   // CPUID function 4h is Intel exclusive.
-  return Res;
-#endif
+  return Function_Reserved(Leaf);
+#else
+  FEXCore::CPUID::FunctionResults Res {};
   constexpr uint32_t CacheType_Data = 1;
   constexpr uint32_t CacheType_Instruction = 2;
   constexpr uint32_t CacheType_Unified = 3;
@@ -678,6 +682,11 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_04h(uint32_t Leaf) const {
   }
 
   return Res;
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_05h(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
 }
 
 FEXCore::CPUID::FunctionResults CPUIDEmu::Function_06h(uint32_t Leaf) const {
@@ -916,6 +925,18 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_07h(uint32_t Leaf) const {
   return Res;
 }
 
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_09h(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_0Ah(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_0Bh(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
+}
+
 FEXCore::CPUID::FunctionResults CPUIDEmu::Function_0Dh(uint32_t Leaf) const {
   // Leaf 0
   FEXCore::CPUID::FunctionResults Res {};
@@ -965,7 +986,45 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_0Dh(uint32_t Leaf) const {
   return Res;
 }
 
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_0Fh(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_10h(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_12h(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_14h(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
+}
+
 FEXCore::CPUID::FunctionResults CPUIDEmu::Function_15h(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
   FEXCore::CPUID::FunctionResults Res {};
   // TSC frequency = ECX * EBX / EAX
   uint64_t FrequencyHz = GetCycleCounterFrequency();
@@ -975,9 +1034,50 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_15h(uint32_t Leaf) const {
     Res.ecx = FrequencyHz;
   }
   return Res;
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_16h(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_17h(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_18h(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_19h(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
 }
 
 FEXCore::CPUID::FunctionResults CPUIDEmu::Function_1Ah(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
   FEXCore::CPUID::FunctionResults Res {};
   if (Hybrid) {
     uint32_t CPU = GetCPUID();
@@ -987,9 +1087,86 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_1Ah(uint32_t Leaf) const {
     Res.eax |= (Data.IsBig ? 0x40 : 0x20) << 24;
   }
   return Res;
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_1Bh(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_1Ch(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_1Dh(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_1Eh(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_1Fh(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_20h(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_21h(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_23h(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
 }
 
 FEXCore::CPUID::FunctionResults CPUIDEmu::Function_24h(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
   FEXCore::CPUID::FunctionResults Res {};
 
   if (Leaf == 0) {
@@ -1008,6 +1185,25 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_24h(uint32_t Leaf) const {
   }
 
   return Res;
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_27h(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_28h(uint32_t Leaf) const {
+#ifdef CPUID_AMD
+  // Doesn't exist on AMD hardware
+  return Function_Reserved(Leaf);
+#else
+  return Function_Reserved(Leaf);
+#endif
 }
 
 // Hypervisor CPUID information leaf
@@ -1323,6 +1519,10 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_0008h(uint32_t Leaf) con
   return Res;
 }
 
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_000Ah(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
+}
+
 // TLB 1GB page identifiers
 FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_0019h(uint32_t Leaf) const {
   FEXCore::CPUID::FunctionResults Res {};
@@ -1338,8 +1538,24 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_0019h(uint32_t Leaf) con
   return Res;
 }
 
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_001Ah(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_001Bh(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_001Ch(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
+}
+
 // Deterministic cache parameters for each level
 FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_001Dh(uint32_t Leaf) const {
+#ifndef CPUID_AMD
+  // Doesn't exist on Intel hardware
+  return Function_Reserved(Leaf);
+#else
   // This is nearly a copy of CPUID function 4h
   // There are some minor changes though
 
@@ -1421,6 +1637,39 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_001Dh(uint32_t Leaf) con
   }
 
   return Res;
+#endif
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_001Eh(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_001Fh(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_0020h(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_0021h(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_0022h(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_0023h(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_0025h(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
+}
+
+FEXCore::CPUID::FunctionResults CPUIDEmu::Function_8000_0026h(uint32_t Leaf) const {
+  return Function_Reserved(Leaf);
 }
 
 FEXCore::CPUID::FunctionResults CPUIDEmu::Function_Reserved(uint32_t Leaf) const {
