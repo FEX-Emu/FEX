@@ -525,7 +525,8 @@ void OpDispatchBuilder::CALLAbsoluteOp(OpcodeArgs) {
   }());
 }
 
-std::optional<CondClass> OpDispatchBuilder::DecodeNZCVCondition(uint8_t OP) {
+template<typename RectifyOp>
+static std::optional<CondClass> NZCVConditionDecoderImpl(uint8_t OP, bool IsSub, RectifyOp Rectify) {
   switch (OP) {
   case 0x0: { // JO - Jump if OF == 1
     return CondClass::FU;
@@ -534,10 +535,10 @@ std::optional<CondClass> OpDispatchBuilder::DecodeNZCVCondition(uint8_t OP) {
     return CondClass::FNU;
   }
   case 0x2: { // JC - Jump if CF == 1
-    return CFInverted ? CondClass::ULT : CondClass::UGE;
+    return IsSub ? CondClass::ULT : CondClass::UGE;
   }
   case 0x3: { // JNC - Jump if CF == 0
-    return CFInverted ? CondClass::UGE : CondClass::ULT;
+    return IsSub ? CondClass::UGE : CondClass::ULT;
   }
   case 0x4: { // JE - Jump if ZF == 1
     return CondClass::EQ;
@@ -548,12 +549,12 @@ std::optional<CondClass> OpDispatchBuilder::DecodeNZCVCondition(uint8_t OP) {
   case 0x6: { // JNA - Jump if CF == 1 || ZF == 1
     // With CF, we want (C == 0 || Z == 1). By De Morgan's, that's
     // equivalent to !(C == 1 && Z == 0). That's .ls
-    RectifyCarryInvert(true);
+    Rectify();
     return CondClass::ULE;
   }
   case 0x7: { // JA - Jump if CF == 0 && ZF == 0
     // With CF inverted, we want (C == 1 && Z == 0). That's .hi
-    RectifyCarryInvert(true);
+    Rectify();
     return CondClass::UGT;
   }
   case 0x8: { // JS - Jump if SF == 1
@@ -578,6 +579,14 @@ std::optional<CondClass> OpDispatchBuilder::DecodeNZCVCondition(uint8_t OP) {
     // Other conditions do not map directly, caller gets to deal with it.
     return std::nullopt;
   }
+}
+
+std::optional<CondClass> OpDispatchBuilder::DecodeNZCVCondition(uint8_t OP) {
+  return NZCVConditionDecoderImpl(OP, CFInverted, [this]() { RectifyCarryInvert(true); });
+}
+
+std::optional<CondClass> OpDispatchBuilder::MapOpConditionToNZCV(uint8_t OP, bool IsSub) {
+  return NZCVConditionDecoderImpl(OP, IsSub, []() {});
 }
 
 static bool ParityJumpIsJP(uint8_t OP) {
@@ -4085,6 +4094,24 @@ void OpDispatchBuilder::CMPXCHGPairOp(OpcodeArgs) {
 
   UpdateIfNotZF(X86State::REG_RAX, Result_Lower);
   UpdateIfNotZF(X86State::REG_RDX, Result_Upper);
+}
+
+void OpDispatchBuilder::CMPccXADDOp(OpcodeArgs, uint8_t CondCode) {
+  auto Addr = MakeSegmentAddress(Op, Op->Dest);
+  auto Threshold = LoadSourceGPR(Op, Op->Src[1], Op->Flags);
+  auto Addend = LoadSourceGPR(Op, Op->Src[0], Op->Flags);
+
+  Ref Result;
+  if (auto Cond = MapOpConditionToNZCV(CondCode, true); Cond) {
+    Result = _AtomicFetchCmpCondAdd(OpSizeFromSrc(Op), *Cond, Addr, Threshold, Addend);
+  } else {
+    const bool Inverted = !ParityJumpIsJP(CondCode);
+    Result = _AtomicFetchParityCondAdd(OpSizeFromSrc(Op), Inverted, Addr, Threshold, Addend);
+  }
+  StoreResultGPR_WithOpSize(Op, Op->Src[1], Result, OpSizeFromSrc(Op));
+
+  // Ensure flags are set according to the comparison that was done
+  CalculateFlags_SUB(OpSizeFromSrc(Op), Result, Threshold);
 }
 
 void OpDispatchBuilder::CreateJumpBlocks(const fextl::vector<FEXCore::Frontend::Decoder::DecodedBlocks>* Blocks) {
