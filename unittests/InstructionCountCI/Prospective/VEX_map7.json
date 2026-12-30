@@ -12,7 +12,7 @@
       "FLAGM2",
       "CRYPTO"
     ],
-    "BinaryCacheVersion": 56
+    "BinaryCacheVersion": 57
   },
   "Instructions": {
     "db 0xc4, 0b11100111, 0b01111000, 0xf7, 0b11000011, 0x04, 0x03, 0x02, 0x01; bext eax, ebx, 0x01020304": {
