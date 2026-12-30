@@ -10,7 +10,7 @@
     "DisabledHostFeatures": [
       "AFP"
     ],
-    "BinaryCacheVersion": 53
+    "BinaryCacheVersion": 55
   },
   "Instructions": {
     "sha1nexte xmm0, xmm1": {
@@ -28,57 +28,65 @@
       ]
     },
     "db 0xc4, 0xe2, 0x77, 0xcb, 0xc2 ; vsha512rnds2 ymm0, ymm1, xmm2": {
-      "ExpectedInstructionCount": 10,
+      "ExpectedInstructionCount": 19,
       "Comment": [
         "0xf2 0x0f 0x38 0xcb"
       ],
       "ExpectedArm64ASM": [
-        "mov w20, #0x5",
-        "movk w20, #0x1, lsl #16",
-        "mov w21, #0x10000",
-        "str x21, [x28, #24]",
-        "mov w0, #0x401",
-        "movk w0, #0x206, lsl #16",
-        "str x0, [x28, #1296]",
-        "str x20, [x28, #1304]",
-        "ldr x0, [x28, #2808]",
-        "br x0"
+        "mov z2.q, z16.q[1]",
+        "mov z3.q, z17.q[1]",
+        "ext v3.16b, v3.16b, v3.16b, #8",
+        "ext v4.16b, v2.16b, v2.16b, #8",
+        "ext v5.16b, v16.16b, v16.16b, #8",
+        "mov v2.d[1], v17.d[1]",
+        "mov v6.16b, v17.16b",
+        "mov v6.d[1], v16.d[1]",
+        "ext v7.16b, v18.16b, v18.16b, #8",
+        "add v5.2d, v5.2d, v7.2d",
+        "sha512h q5, q6, v2.2d",
+        "add v2.2d, v4.2d, v5.2d",
+        "sha512h2 q5, q4, v3.2d",
+        "ext v2.16b, v2.16b, v2.16b, #8",
+        "ext v5.16b, v5.16b, v5.16b, #8",
+        "mov z1.q, q5",
+        "mov z16.d, z2.d",
+        "not p0.b, p7/z, p6.b",
+        "mov z16.b, p0/m, z1.b"
       ]
     },
     "db 0xc4, 0xe2, 0x7f, 0xcc, 0xc1 ; vsha512msg1 ymm0, xmm1": {
-      "ExpectedInstructionCount": 10,
+      "ExpectedInstructionCount": 8,
       "Comment": [
         "0xf2 0x0f 0x38 0xcc"
       ],
       "ExpectedArm64ASM": [
-        "mov w20, #0x5",
-        "movk w20, #0x1, lsl #16",
-        "mov w21, #0x10000",
-        "str x21, [x28, #24]",
-        "mov w0, #0x401",
-        "movk w0, #0x206, lsl #16",
-        "str x0, [x28, #1296]",
-        "str x20, [x28, #1304]",
-        "ldr x0, [x28, #2808]",
-        "br x0"
+        "mov z2.q, z16.q[1]",
+        "mov v3.16b, v16.16b",
+        "sha512su0 v3.2d, v2.2d",
+        "sha512su0 v2.2d, v17.2d",
+        "mov z1.q, q2",
+        "mov z16.d, z3.d",
+        "not p0.b, p7/z, p6.b",
+        "mov z16.b, p0/m, z1.b"
       ]
     },
     "db 0xc4, 0xe2, 0x7f, 0xcd, 0xc1 ; vsha512msg2 ymm0, ymm1": {
-      "ExpectedInstructionCount": 10,
+      "ExpectedInstructionCount": 11,
       "Comment": [
         "0xf2 0x0f 0x38 0xcd"
       ],
       "ExpectedArm64ASM": [
-        "mov w20, #0x5",
-        "movk w20, #0x1, lsl #16",
-        "mov w21, #0x10000",
-        "str x21, [x28, #24]",
-        "mov w0, #0x401",
-        "movk w0, #0x206, lsl #16",
-        "str x0, [x28, #1296]",
-        "str x20, [x28, #1304]",
-        "ldr x0, [x28, #2808]",
-        "br x0"
+        "mov z2.q, z17.q[1]",
+        "mov z3.q, z16.q[1]",
+        "movi v4.2d, #0x0",
+        "mov v0.16b, v16.16b",
+        "sha512su1 v0.2d, v2.2d, v4.2d",
+        "mov v2.16b, v0.16b",
+        "sha512su1 v3.2d, v2.2d, v4.2d",
+        "mov z1.q, q3",
+        "mov z16.d, z2.d",
+        "not p0.b, p7/z, p6.b",
+        "mov z16.b, p0/m, z1.b"
       ]
     }
   }
