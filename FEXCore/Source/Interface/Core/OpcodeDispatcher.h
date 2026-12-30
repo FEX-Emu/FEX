@@ -862,6 +862,10 @@ public:
   void SHA256MSG2Op(OpcodeArgs);
   void SHA256RNDS2Op(OpcodeArgs);
 
+  void VSHA512MSG1Op(OpcodeArgs);
+  void VSHA512MSG2Op(OpcodeArgs);
+  void VSHA512RNDS2Op(OpcodeArgs);
+
   void AESImcOp(OpcodeArgs, bool IsAVX);
   void AESEncOp(OpcodeArgs);
   void AESEncLastOp(OpcodeArgs);

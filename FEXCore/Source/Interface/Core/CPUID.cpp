@@ -705,6 +705,7 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_07h(uint32_t Leaf) const {
   const uint32_t SupportsAVXVNNI = SupportsAVX() && (CTX->HostFeatures.SupportsI8MM || CTX->HostFeatures.SupportsDotProd);
   const uint32_t SupportsAVXConvert = SupportsAVX() && CTX->HostFeatures.SupportsBF16;
   const uint32_t SupportsAVXIFMA = SupportsAVX() && CTX->HostFeatures.SupportsSVE();
+  const uint32_t SupportsSHA512 = SupportsAVX() && Features.SHA && CTX->HostFeatures.SupportsSHA512;
 
   // CMPCCXADD is only enabled when we have suitable atomic operations (i.e., CAS).
   const uint32_t SupportsCMPCCXADD = CTX->HostFeatures.SupportsAtomics;
@@ -731,7 +732,7 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_07h(uint32_t Leaf) const {
     const uint32_t X87DataPtrExcept = (CTX->Config.JITFeatures & FEXCore::Config::JITFeatures::ENABLEX87FIP) == 0;
 
     // Number of subfunctions
-    Res.eax = uint32_t(SupportsAVXVNNI || SupportsAVXConvert || SupportsAVXIFMA || SupportsCMPCCXADD);
+    Res.eax = uint32_t(SupportsAVXVNNI || SupportsAVXConvert || SupportsAVXIFMA || SupportsCMPCCXADD || SupportsSHA512);
 
     Res.ebx = (1 << 0) |                       // FS/GS support
               (0 << 1) |                       // TSC adjust MSR
@@ -832,7 +833,7 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_07h(uint32_t Leaf) const {
               (0 << 30) |                  // Arch capabilities - MSR module specific
               (0 << 31);                   // SSBD - Speculative Store Bypass Disable
   } else if (Leaf == 1) {
-    Res.eax = (0U << 0) |                // SHA512
+    Res.eax = (SupportsSHA512 << 0) |    // SHA512
               (0U << 1) |                // SM3
               (0U << 2) |                // SM4
               (0U << 3) |                // RAO_INT

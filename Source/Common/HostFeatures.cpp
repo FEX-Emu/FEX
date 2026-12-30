@@ -459,12 +459,14 @@ static void OverrideFeatures(FEXCore::HostFeatures* Features, uint64_t ForceSVEW
     Features->SupportsSHA = true;
     Features->SupportsPMULL_128Bit = true;
     Features->SupportsAES256 = true;
+    // do not enable SHA512, since it's not in the "base" crypto package
   } else if (DisableCrypto) {
     Features->SupportsAES = false;
     Features->SupportsCRC = false;
     Features->SupportsSHA = false;
     Features->SupportsPMULL_128Bit = false;
     Features->SupportsAES256 = false;
+    Features->SupportsSHA512 = false; // disable for consistency
   }
 
   if (EnableRNG) {
@@ -601,6 +603,7 @@ void FetchHostFeatures(FEX::CPUFeatures& Features, FEXCore::HostFeatures& HostFe
   HostFeatures.SupportsDotProd = Features.Supports(CPUFeatures::Feature::DotProd);
   HostFeatures.SupportsBF16 = Features.Supports(CPUFeatures::Feature::BF16);
   HostFeatures.SupportsSVE2_1 = Features.Supports(CPUFeatures::Feature::SVE2_1);
+  HostFeatures.SupportsSHA512 = Features.Supports(CPUFeatures::Feature::SHA512) && Features.Supports(CPUFeatures::Feature::SHA3);
 
 #ifdef VIXL_SIMULATOR
   // Hardcode enable SVE with 256-bit wide registers.
@@ -616,6 +619,7 @@ void FetchHostFeatures(FEX::CPUFeatures& Features, FEXCore::HostFeatures& HostFe
   HostFeatures.SupportsSHA = true;
   HostFeatures.SupportsPMULL_128Bit = true;
   HostFeatures.SupportsAES256 = true;
+  HostFeatures.SupportsSHA512 = true;
 
   // Simulator doesn't support these
   HostFeatures.SupportsRPRES = false;
@@ -683,6 +687,7 @@ void FetchHostFeatures(FEX::CPUFeatures& Features, FEXCore::HostFeatures& HostFe
   HostFeatures.SupportsPMULL_128Bit = Feature.Feat_pclmulqdq;
   HostFeatures.SupportsAES256 = Feature.Feat_aes;
   HostFeatures.SupportsCLZERO = Feature.Feat_clzero;
+  HostFeatures.SupportsSHA512 = Feature.Feat_sha512;
 
   HostFeatures.SupportsAFP = true;
   HostFeatures.SupportsFloatExceptions = true;

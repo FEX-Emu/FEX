@@ -323,6 +323,178 @@ no_peephole:
   StoreResult_WithAVXInsert(VectorOpType::SSE, RegClass::FPR, Op, Result);
 }
 
+void OpDispatchBuilder::VSHA512MSG1Op(OpcodeArgs) {
+  if (!CTX->HostFeatures.SupportsSHA512) {
+    UnimplementedOp(Op);
+    return;
+  }
+
+  Ref DestLow, DestHigh, Src, ResLow, ResHigh;
+
+  // ignored, In[4]
+  Src = LoadSourceFPR_WithOpSize(Op, Op->Src[0], OpSize::i128Bit, Op->Flags);
+
+  if (CTX->HostFeatures.SupportsSVE256()) {
+    // In[3], In[2], In[1], In[0]
+    auto Dest = LoadSourceFPR_WithOpSize(Op, Op->Dest, OpSize::i256Bit, Op->Flags);
+
+    // In[1], In[0]
+    DestLow = Dest;
+
+    // In[3], In[2]
+    DestHigh = _VDupElement(OpSize::i256Bit, OpSize::i128Bit, Dest, 1);
+  } else {
+    // In[3], In[2], In[1], In[0]
+    auto Dest = AVX128_LoadSource_WithOpSize(Op, Op->Dest, Op->Flags, true);
+
+    // In[1], In[0]
+    DestLow = Dest.Low;
+
+    // In[3], In[2]
+    DestHigh = Dest.High;
+  }
+
+  // Out[1], Out[0] = (In[1], In[0]) + S0(In[2], In[1])
+  ResLow = _VSha512U0(DestLow, DestHigh);
+
+  // Out[3], Out[2] = (In[3], In[2]) + S0(In[4], In[3])
+  ResHigh = _VSha512U0(DestHigh, Src);
+
+  if (CTX->HostFeatures.SupportsSVE256()) {
+    // Out[3], Out[2], Out[1], Out[0]
+    auto Result = _VInsElement(OpSize::i256Bit, OpSize::i128Bit, 1, 0, ResLow, ResHigh);
+
+    StoreResultFPR_WithOpSize(Op, Op->Dest, Result, OpSize::i256Bit);
+  } else {
+    // Out[3], Out[2], Out[1], Out[0]
+    RefPair Result {.Low = ResLow, .High = ResHigh};
+
+    AVX128_StoreResult_WithOpSize(Op, Op->Dest, Result);
+  }
+}
+
+void OpDispatchBuilder::VSHA512MSG2Op(OpcodeArgs) {
+  if (!CTX->HostFeatures.SupportsSHA512) {
+    UnimplementedOp(Op);
+    return;
+  }
+
+  Ref DestLow, DestHigh, SrcHigh, ResLow, ResHigh;
+
+  if (CTX->HostFeatures.SupportsSVE256()) {
+    // In[1], In[0], ignored, ignored
+    auto Src = LoadSourceFPR_WithOpSize(Op, Op->Src[0], OpSize::i256Bit, Op->Flags);
+
+    // In[1], In[0]
+    SrcHigh = _VDupElement(OpSize::i256Bit, OpSize::i128Bit, Src, 1);
+
+    // In[5], In[4], In[3], In[2]
+    auto Dest = LoadSourceFPR_WithOpSize(Op, Op->Dest, OpSize::i256Bit, Op->Flags);
+
+    // In[3], In[2]
+    DestLow = Dest;
+
+    // In[5], In[4]
+    DestHigh = _VDupElement(OpSize::i256Bit, OpSize::i128Bit, Dest, 1);
+  } else {
+    // In[1], In[0], ignored, ignored
+    auto Src = AVX128_LoadSource_WithOpSize(Op, Op->Src[0], Op->Flags, true);
+
+    // In[1], In[0]
+    SrcHigh = Src.High;
+
+    // In[5], In[4], In[3], In[2]
+    auto Dest = AVX128_LoadSource_WithOpSize(Op, Op->Dest, Op->Flags, true);
+
+    // In[3], In[2]
+    DestLow = Dest.Low;
+
+    // In[5], In[4]
+    DestHigh = Dest.High;
+  }
+
+  auto Zeros = LoadZeroVector(OpSize::i128Bit);
+
+  // Out[1], Out[0] = (In[3], In[2]) + S1(In[1], In[0]) + 0
+  ResLow = _VSha512U1(DestLow, SrcHigh, Zeros);
+
+  // Out[3], Out[2] = (In[5], In[4]) + S1(Out[1], Out[0]) + 0
+  ResHigh = _VSha512U1(DestHigh, ResLow, Zeros);
+
+  if (CTX->HostFeatures.SupportsSVE256()) {
+    // Out[3], Out[2], Out[1], Out[0]
+    auto Result = _VInsElement(OpSize::i256Bit, OpSize::i128Bit, 1, 0, ResLow, ResHigh);
+
+    StoreResultFPR_WithOpSize(Op, Op->Dest, Result, OpSize::i256Bit);
+  } else {
+    // Out[3], Out[2], Out[1], Out[0]
+    RefPair Result {.Low = ResLow, .High = ResHigh};
+
+    AVX128_StoreResult_WithOpSize(Op, Op->Dest, Result);
+  }
+}
+
+void OpDispatchBuilder::VSHA512RNDS2Op(OpcodeArgs) {
+  if (!CTX->HostFeatures.SupportsSHA512) {
+    UnimplementedOp(Op);
+    return;
+  }
+
+  Ref BA_init, FE_init, DC_init, HG_init;
+  if (CTX->HostFeatures.SupportsSVE256()) {
+    auto HGDC_init = LoadSourceFPR_WithOpSize(Op, Op->Dest, OpSize::i256Bit, Op->Flags);
+    HG_init = HGDC_init;
+    DC_init = _VDupElement(OpSize::i256Bit, OpSize::i128Bit, HGDC_init, 1);
+    auto FEBA_init = LoadSourceFPR_WithOpSize(Op, Op->Src[1], OpSize::i256Bit, Op->Flags);
+    FE_init = FEBA_init;
+    BA_init = _VDupElement(OpSize::i256Bit, OpSize::i128Bit, FEBA_init, 1);
+  } else {
+    auto HGDC_init = AVX128_LoadSource_WithOpSize(Op, Op->Dest, Op->Flags, true);
+    HG_init = HGDC_init.Low;
+    DC_init = HGDC_init.High;
+    auto FEBA_init = AVX128_LoadSource_WithOpSize(Op, Op->Src[1], Op->Flags, true);
+    FE_init = FEBA_init.Low;
+    BA_init = FEBA_init.High;
+  }
+  auto KeyXY = LoadSourceFPR_WithOpSize(Op, Op->Src[0], OpSize::i128Bit, Op->Flags);
+
+  // Shuffle inputs from x86 to Arm arrangement.
+  auto AB_init = _VExtr(OpSize::i128Bit, OpSize::i64Bit, BA_init, BA_init, 1);
+  auto CD_init = _VExtr(OpSize::i128Bit, OpSize::i64Bit, DC_init, DC_init, 1);
+  auto GH_init = _VExtr(OpSize::i128Bit, OpSize::i64Bit, HG_init, HG_init, 1);
+  auto DE_init = _VInsElement(OpSize::i128Bit, OpSize::i64Bit, 1, 1, DC_init, FE_init);
+  auto FG_init = _VInsElement(OpSize::i128Bit, OpSize::i64Bit, 1, 1, FE_init, HG_init);
+  auto KeyYX = _VExtr(OpSize::i128Bit, OpSize::i64Bit, KeyXY, KeyXY, 1);
+
+  // Core computation; see also section K10.2.1 in the Arm A-profile ARM release N.a.
+  // Reference code for how this is all put together: https://godbolt.org/z/sjWPvTvr8
+  Ref Vd, Ve, Vk, Vna, Vma, Vnb, Vmb;
+  Vd = GH_init;
+  Vk = KeyYX;
+  Vna = FG_init;
+  Vma = DE_init;
+  Vnb = CD_init;
+  Vmb = AB_init;
+  Vd = _VAdd(OpSize::i128Bit, OpSize::i64Bit, Vd, Vk);
+  Vd = _VSha512H(Vd, Vna, Vma);
+  Ve = _VAdd(OpSize::i128Bit, OpSize::i64Bit, Vnb, Vd);
+  Vd = _VSha512H2(Vd, Vnb, Vmb);
+  auto AB_res = Vd;
+  auto EF_res = Ve;
+
+  // Shuffle outputs from Arm to x86 arrangement.
+  auto FE_res = _VExtr(OpSize::i128Bit, OpSize::i64Bit, EF_res, EF_res, 1);
+  auto BA_res = _VExtr(OpSize::i128Bit, OpSize::i64Bit, AB_res, AB_res, 1);
+
+  if (CTX->HostFeatures.SupportsSVE256()) {
+    auto FEBA_res = _VInsElement(OpSize::i256Bit, OpSize::i128Bit, 1, 0, FE_res, BA_res);
+    StoreResultFPR_WithOpSize(Op, Op->Dest, FEBA_res, OpSize::i256Bit);
+  } else {
+    RefPair FEBA_res {.Low = FE_res, .High = BA_res};
+    AVX128_StoreResult_WithOpSize(Op, Op->Dest, FEBA_res);
+  }
+}
+
 void OpDispatchBuilder::AESImcOp(OpcodeArgs, bool IsAVX) {
   if (!CTX->HostFeatures.SupportsAES) {
     UnimplementedOp(Op);

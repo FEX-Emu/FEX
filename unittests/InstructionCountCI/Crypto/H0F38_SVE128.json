@@ -3,13 +3,14 @@
     "Bitness": 64,
     "EnabledHostFeatures": [
       "CRYPTO",
+      "SHA512",
       "SVE128"
     ],
     "DisabledHostFeatures": [
       "SVE256",
       "AFP"
     ],
-    "BinaryCacheVersion": 54
+    "BinaryCacheVersion": 55
   },
   "Instructions": {
     "sha1nexte xmm0, xmm1": {
@@ -23,6 +24,56 @@
         "mov v3.s[3], v16.s[3]",
         "xar z2.s, z2.s, z3.s, #2",
         "add v16.4s, v17.4s, v2.4s"
+      ]
+    },
+    "db 0xc4, 0xe2, 0x77, 0xcb, 0xc2 ; vsha512rnds2 ymm0, ymm1, xmm2": {
+      "ExpectedInstructionCount": 16,
+      "Comment": [
+        "0xf2 0x0f 0x38 0xcb"
+      ],
+      "ExpectedArm64ASM": [
+        "ldr q2, [x28, #192]",
+        "ldr q3, [x28, #208]",
+        "ext v3.16b, v3.16b, v3.16b, #8",
+        "ext v4.16b, v2.16b, v2.16b, #8",
+        "ext v5.16b, v16.16b, v16.16b, #8",
+        "mov v2.d[1], v17.d[1]",
+        "mov v6.16b, v17.16b",
+        "mov v6.d[1], v16.d[1]",
+        "ext v7.16b, v18.16b, v18.16b, #8",
+        "add v5.2d, v5.2d, v7.2d",
+        "sha512h q5, q6, v2.2d",
+        "add v2.2d, v4.2d, v5.2d",
+        "sha512h2 q5, q4, v3.2d",
+        "ext v16.16b, v2.16b, v2.16b, #8",
+        "ext v5.16b, v5.16b, v5.16b, #8",
+        "str q5, [x28, #192]"
+      ]
+    },
+    "db 0xc4, 0xe2, 0x7f, 0xcc, 0xc1 ; vsha512msg1 ymm0, xmm1": {
+      "ExpectedInstructionCount": 4,
+      "Comment": [
+        "0xf2 0x0f 0x38 0xcc"
+      ],
+      "ExpectedArm64ASM": [
+        "ldr q2, [x28, #192]",
+        "sha512su0 v16.2d, v2.2d",
+        "sha512su0 v2.2d, v17.2d",
+        "str q2, [x28, #192]"
+      ]
+    },
+    "db 0xc4, 0xe2, 0x7f, 0xcd, 0xc1 ; vsha512msg2 ymm0, ymm1": {
+      "ExpectedInstructionCount": 6,
+      "Comment": [
+        "0xf2 0x0f 0x38 0xcd"
+      ],
+      "ExpectedArm64ASM": [
+        "ldr q2, [x28, #208]",
+        "ldr q3, [x28, #192]",
+        "movi v4.2d, #0x0",
+        "sha512su1 v16.2d, v2.2d, v4.2d",
+        "sha512su1 v3.2d, v16.2d, v4.2d",
+        "str q3, [x28, #192]"
       ]
     }
   }
