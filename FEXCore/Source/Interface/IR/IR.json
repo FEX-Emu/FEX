@@ -976,11 +976,13 @@
       },
       "GPR = AtomicFetchCmpCondAdd OpSize:#Size, CondClass:$Cond, GPR:$Addr, GPR:$Threshold, GPR:$Addend": {
         "HasSideEffects": true,
-        "ImplicitFlagClobber": true,
+        "ImplicitFlagClobber": false,
+        "TiedSource": 1,
         "Desc": ["Atomic integer fetch and conditionally add",
                  "Atomically fetches %Addr and conditionally adds %Value to the memory location",
                  "The update only happens if comparing the current value in %Add to %Threshold using %Cond succeeds",
-                 "Dest is the value prior to operating on the value in memory"
+                 "Dest is the value prior to operating on the value in memory",
+                 "Generates new flags according to the comparison that was done; requires CF to be set to inverted afterward (as if by SUB)"
                 ],
         "DestSize": "Size",
         "EmitValidation": [
@@ -989,11 +991,13 @@
       },
       "GPR = AtomicFetchParityCondAdd OpSize:#Size, i1:$Inverted, GPR:$Addr, GPR:$Threshold, GPR:$Addend": {
         "HasSideEffects": true,
-        "ImplicitFlagClobber": true,
+        "ImplicitFlagClobber": false,
+        "TiedSource": 1,
         "Desc": ["Atomic integer fetch and conditionally add",
                  "Atomically fetches %Addr and conditionally adds %Value to the memory location",
                  "The update only happens if comparing the current value in %Add to %Threshold using parity succeeds, inverted if %Inverted",
-                 "Dest is the value prior to operating on the value in memory"
+                 "Dest is the value prior to operating on the value in memory",
+                 "Generates new flags according to the comparison that was done; requires CF to be set to inverted afterward (as if by SUB)"
                 ],
         "DestSize": "Size",
         "EmitValidation": [
