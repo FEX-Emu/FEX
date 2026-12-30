@@ -175,15 +175,40 @@ private:
   FEXCore::CPUID::FunctionResults Function_0h(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_01h(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_02h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_03h(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_04h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_05h(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_06h(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_07h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_09h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_0Ah(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_0Bh(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_0Dh(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_0Fh(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_10h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_12h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_14h(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_15h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_16h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_17h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_18h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_19h(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_1Ah(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_1Bh(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_1Ch(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_1Dh(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_1Eh(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_1Fh(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_20h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_21h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_23h(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_24h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_27h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_28h(uint32_t Leaf) const;
+
   FEXCore::CPUID::FunctionResults Function_4000_0000h(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_4000_0001h(uint32_t Leaf) const;
+
   FEXCore::CPUID::FunctionResults Function_8000_0000h(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_8000_0001h(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_8000_0002h(uint32_t Leaf) const;
@@ -198,17 +223,30 @@ private:
   FEXCore::CPUID::FunctionResults Function_8000_0006h(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_8000_0007h(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_8000_0008h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_8000_000Ah(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_8000_0019h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_8000_001Ah(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_8000_001Bh(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_8000_001Ch(uint32_t Leaf) const;
   FEXCore::CPUID::FunctionResults Function_8000_001Dh(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_8000_001Eh(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_8000_001Fh(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_8000_0020h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_8000_0021h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_8000_0022h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_8000_0023h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_8000_0025h(uint32_t Leaf) const;
+  FEXCore::CPUID::FunctionResults Function_8000_0026h(uint32_t Leaf) const;
+
   FEXCore::CPUID::FunctionResults Function_Reserved(uint32_t Leaf) const;
 
   FEXCore::CPUID::XCRResults XCRFunction_0h() const;
 
   void SetupHostHybridFlag();
   void SetupFeatures();
-  static constexpr size_t PRIMARY_FUNCTION_COUNT = 37;
+  static constexpr size_t PRIMARY_FUNCTION_COUNT = 41;
   static constexpr size_t HYPERVISOR_FUNCTION_COUNT = 2;
-  static constexpr size_t EXTENDED_FUNCTION_COUNT = 32;
+  static constexpr size_t EXTENDED_FUNCTION_COUNT = 39;
   static constexpr std::array<FunctionHandler, PRIMARY_FUNCTION_COUNT> Primary = {
     // 0: Highest function parameter and ID
     &CPUIDEmu::Function_0h,
@@ -217,15 +255,11 @@ private:
     // 2: Cache and TLB info
     &CPUIDEmu::Function_02h,
     // 3: Serial Number(previously), now reserved
-    &CPUIDEmu::Function_Reserved,
-#ifndef CPUID_AMD
+    &CPUIDEmu::Function_03h,
     // 4: Deterministic cache parameters for each level
     &CPUIDEmu::Function_04h,
-#else
-    &CPUIDEmu::Function_Reserved,
-#endif
     // 5: Monitor/mwait
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_05h,
     // 6: Thermal and power management
     &CPUIDEmu::Function_06h,
     // 7: Extended feature flags
@@ -233,91 +267,69 @@ private:
     // 0x08: Reserved?
     &CPUIDEmu::Function_Reserved,
     // 9: Direct Cache Access information
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_09h,
     // 0x0A: Architectural performance monitoring
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_0Ah,
     // 0x0B: Extended topology enumeration
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_0Bh,
     // 0x0C: Reserved?
     &CPUIDEmu::Function_Reserved,
     // 0x0D: Processor extended state enumeration
     &CPUIDEmu::Function_0Dh,
     // 0x0E: Reserved?
     &CPUIDEmu::Function_Reserved,
-    // 0x0F: Intel RDT monitoring
-    &CPUIDEmu::Function_Reserved,
-    // 0x10: Intel RDT allocation enumeration
-    &CPUIDEmu::Function_Reserved,
-    // 0x12: Reserved?
+    // 0x0F: Intel RDT monitoring, AMD PQOS Monitoring
+    &CPUIDEmu::Function_0Fh,
+    // 0x10: Intel RDT allocation enumeration, AMD PQOS Enforcement
+    &CPUIDEmu::Function_10h,
+    // 0x11: Reserved?
     &CPUIDEmu::Function_Reserved,
     // 0x12: Intel SGX capability enumeration
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_12h,
     // 0x13: Reserved
     &CPUIDEmu::Function_Reserved,
     // 0x14: Intel Processor trace
-    &CPUIDEmu::Function_Reserved,
-#ifndef CPUID_AMD
+    &CPUIDEmu::Function_14h,
     // Timestamp counter information
-    // Doesn't exist on AMD hardware
     &CPUIDEmu::Function_15h,
-#else
-    &CPUIDEmu::Function_Reserved,
-#endif
     // 0x16: Processor frequency information
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_16h,
     // 0x17: SoC vendor attribute enumeration
-    &CPUIDEmu::Function_Reserved,
-    // 0x18: Reserved?
-    &CPUIDEmu::Function_Reserved,
-    // 0x19: Reserved?
-    &CPUIDEmu::Function_Reserved,
-#ifndef CPUID_AMD
+    &CPUIDEmu::Function_17h,
+    // 0x18: Intel Deterministic Address Translation Parameters
+    &CPUIDEmu::Function_18h,
+    // 0x19: Intel Key Locker
+    &CPUIDEmu::Function_19h,
     // 0x1A: Hybrid Information Sub-leaf
     &CPUIDEmu::Function_1Ah,
     // 0x1B: PCONFIG info
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_1Bh,
     // 0x1C: Last Branch Records (LBR) info
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_1Ch,
     // 0x1D: Tile info
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_1Dh,
     // 0x1E: TMUL info
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_1Eh,
     // 0x1F: V2 Extended topology
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_1Fh,
     // 0x20: Processor History Reset info
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_20h,
     // 0x21: Unimplemented
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_21h,
     // 0x22: Reserved
     &CPUIDEmu::Function_Reserved,
     // 0x23: Architectural Performance Monitoring Extended
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_23h,
     // 0x24: Converged Vector ISA
     &CPUIDEmu::Function_24h,
-#else
-    // 0x1A: Reserved
+    // 0x25: Reserved
     &CPUIDEmu::Function_Reserved,
-    // 0x1B: Reserved
+    // 0x26: Reserved
     &CPUIDEmu::Function_Reserved,
-    // 0x1C: Reserved
-    &CPUIDEmu::Function_Reserved,
-    // 0x1D: Reserved
-    &CPUIDEmu::Function_Reserved,
-    // 0x1E: Reserved
-    &CPUIDEmu::Function_Reserved,
-    // 0x1F: Reserved
-    &CPUIDEmu::Function_Reserved,
-    // 0x20: Reserved
-    &CPUIDEmu::Function_Reserved,
-    // 0x21: Reserved
-    &CPUIDEmu::Function_Reserved,
-    // 0x22: Reserved
-    &CPUIDEmu::Function_Reserved,
-    // 0x23: Reserved
-    &CPUIDEmu::Function_Reserved,
-    // 0x24: Reserved
-    &CPUIDEmu::Function_Reserved,
-#endif
+    // 0x27: Intel RDT Asymmetric Monitoring
+    &CPUIDEmu::Function_27h,
+    // 0x28: Intel RDT Asymmetric Allocation
+    &CPUIDEmu::Function_28h,
   };
 
   static constexpr std::array<FunctionConstant, PRIMARY_FUNCTION_COUNT> Primary_Constant = {{
@@ -368,14 +380,8 @@ private:
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
     // 0x14: Intel Processor trace
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-#ifndef CPUID_AMD
     // 0x15: Timestamp counter information
-    // Doesn't exist on AMD hardware
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-#else
-    // 0x15: Reserved
-    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-#endif
     // 0x16: Processor frequency information
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
     // 0x17: SoC vendor attribute enumeration
@@ -387,6 +393,10 @@ private:
 #ifndef CPUID_AMD
     // 0x1A: Hybrid Information Sub-leaf
     {SupportsConstant::NONCONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
+#else
+    // 0x1A: Reserved
+    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
+#endif
     // 0x1B: PCONFIG info
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
     // 0x1C: Last Branch Records (LBR) info
@@ -405,30 +415,26 @@ private:
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
     // 0x23: Architectural Performance Monitoring Extended
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
+#ifndef CPUID_AMD
     // 0x24: Converged Vector ISA
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NEEDSLEAFCONSTANT},
 #else
-    // 0x1A: Reserved
-    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x1B: Reserved
-    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x1C: Reserved
-    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x1D: Reserved
-    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x1E: Reserved
-    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x1F: Reserved
-    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x20: Reserved
-    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x21: Reserved
-    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x22: Reserved
-    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x23: Reserved
-    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
     // 0x24: Reserved
+    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
+#endif
+    // 0x25: Reserved
+    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
+    // 0x26: Reserved
+    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
+#ifndef CPUID_AMD
+    // 0x27: Intel RDT Asymmetric Monitoring
+    {SupportsConstant::CONSTANT, NeedsLeafConstant::NEEDSLEAFCONSTANT},
+    // 0x28: Intel RDT Asymmetric Allocation
+    {SupportsConstant::CONSTANT, NeedsLeafConstant::NEEDSLEAFCONSTANT},
+#else
+    // 0x27: Reserved
+    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
+    // 0x28: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
 #endif
   }};
@@ -458,68 +464,74 @@ private:
     &CPUIDEmu::Function_8000_0003h,
     // Processor brand string continued
     &CPUIDEmu::Function_8000_0004h,
-#ifdef CPUID_AMD
     // 0x8000'0005: L1 Cache and TLB identifiers
     &CPUIDEmu::Function_8000_0005h,
-#else
-    &CPUIDEmu::Function_Reserved,
-#endif
     // 0x8000'0006: L2 Cache identifiers
     &CPUIDEmu::Function_8000_0006h,
     // 0x8000'0007: Advanced power management information
     &CPUIDEmu::Function_8000_0007h,
     // 0x8000'0008: Virtual and physical address sizes
     &CPUIDEmu::Function_8000_0008h,
-    // 0x8000'0009: Reserved?
+    // 0x8000'0009: Reserved
     &CPUIDEmu::Function_Reserved,
     // 0x8000'000A: SVM Revision
+    &CPUIDEmu::Function_8000_000Ah,
+    // 0x8000'000B: Reserved
     &CPUIDEmu::Function_Reserved,
-    // 0x8000'000B: Reserved?
+    // 0x8000'000C: Reserved
     &CPUIDEmu::Function_Reserved,
-    // 0x8000'000C: Reserved?
+    // 0x8000'000D: Reserved
     &CPUIDEmu::Function_Reserved,
-    // 0x8000'000D: Reserved?
+    // 0x8000'000E: Reserved
     &CPUIDEmu::Function_Reserved,
-    // 0x8000'000E: Reserved?
+    // 0x8000'000F: Reserved
     &CPUIDEmu::Function_Reserved,
-    // 0x8000'000F: Reserved?
+    // 0x8000'0010: Reserved
     &CPUIDEmu::Function_Reserved,
-    // 0x8000'0010: Reserved?
+    // 0x8000'0011: Reserved
     &CPUIDEmu::Function_Reserved,
-    // 0x8000'0011: Reserved?
+    // 0x8000'0012: Reserved
     &CPUIDEmu::Function_Reserved,
-    // 0x8000'0012: Reserved?
+    // 0x8000'0013: Reserved
     &CPUIDEmu::Function_Reserved,
-    // 0x8000'0013: Reserved?
+    // 0x8000'0014: Reserved
     &CPUIDEmu::Function_Reserved,
-    // 0x8000'0014: Reserved?
+    // 0x8000'0015: Reserved
     &CPUIDEmu::Function_Reserved,
-    // 0x8000'0015: Reserved?
+    // 0x8000'0016: Reserved
     &CPUIDEmu::Function_Reserved,
-    // 0x8000'0016: Reserved?
+    // 0x8000'0017: Reserved
     &CPUIDEmu::Function_Reserved,
-    // 0x8000'0017: Reserved?
-    &CPUIDEmu::Function_Reserved,
-    // 0x8000'0018: Reserved?
+    // 0x8000'0018: Reserved
     &CPUIDEmu::Function_Reserved,
     // 0x8000'0019: TLB 1GB page identifiers
     &CPUIDEmu::Function_8000_0019h,
     // 0x8000'001A: Performance optimization identifiers
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_8000_001Ah,
     // 0x8000'001B: Instruction based sampling identifiers
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_8000_001Bh,
     // 0x8000'001C: Lightweight profiling capabilities
-    &CPUIDEmu::Function_Reserved,
-#ifdef CPUID_AMD
+    &CPUIDEmu::Function_8000_001Ch,
     // 0x8000'001D: Cache properties
     &CPUIDEmu::Function_8000_001Dh,
-#else
-    &CPUIDEmu::Function_Reserved,
-#endif
     // 0x8000'001E: Extended APIC ID
-    &CPUIDEmu::Function_Reserved,
+    &CPUIDEmu::Function_8000_001Eh,
     // 0x8000'001F: AMD Secure Encryption
+    &CPUIDEmu::Function_8000_001Fh,
+    // 0x8000'0020: AMD PQOS features
+    &CPUIDEmu::Function_8000_0020h,
+    // 0x8000'0021: Extended Feature Identification (AMD-specific)
+    &CPUIDEmu::Function_8000_0021h,
+    // 0x8000'0022: AMD PMD
+    &CPUIDEmu::Function_8000_0022h,
+    // 0x8000'0023: Multi-Key Encrypted Memory
+    &CPUIDEmu::Function_8000_0023h,
+    // 0x8000'0024: Reserved
     &CPUIDEmu::Function_Reserved,
+    // 0x8000'0025: AMD Secure Encryption additional features
+    &CPUIDEmu::Function_8000_0025h,
+    // 0x8000'0026: AMD-specific topology information
+    &CPUIDEmu::Function_8000_0026h,
   };
 
   static constexpr std::array<FunctionConstant, EXTENDED_FUNCTION_COUNT> Extended_Constant = {{
@@ -533,50 +545,45 @@ private:
     {SupportsConstant::NONCONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
     // Processor brand string continued
     {SupportsConstant::NONCONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-#ifdef CPUID_AMD
     // 0x8000'0005: L1 Cache and TLB identifiers
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-#else
-    // 0x8000'0005: Reserved
-    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-#endif
     // 0x8000'0006: L2 Cache identifiers
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
     // 0x8000'0007: Advanced power management information
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
     // 0x8000'0008: Virtual and physical address sizes
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x8000'0009: Reserved?
+    // 0x8000'0009: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
     // 0x8000'000A: SVM Revision
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x8000'000B: Reserved?
+    // 0x8000'000B: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x8000'000C: Reserved?
+    // 0x8000'000C: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x8000'000D: Reserved?
+    // 0x8000'000D: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x8000'000E: Reserved?
+    // 0x8000'000E: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x8000'000F: Reserved?
+    // 0x8000'000F: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x8000'0010: Reserved?
+    // 0x8000'0010: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x8000'0011: Reserved?
+    // 0x8000'0011: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x8000'0012: Reserved?
+    // 0x8000'0012: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x8000'0013: Reserved?
+    // 0x8000'0013: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x8000'0014: Reserved?
+    // 0x8000'0014: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x8000'0015: Reserved?
+    // 0x8000'0015: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x8000'0016: Reserved?
+    // 0x8000'0016: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x8000'0017: Reserved?
+    // 0x8000'0017: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
-    // 0x8000'0018: Reserved?
+    // 0x8000'0018: Reserved
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
     // 0x8000'0019: TLB 1GB page identifiers
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
@@ -597,6 +604,25 @@ private:
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
     // 0x8000'001F: AMD Secure Encryption
     {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
+    // 0x8000'0020: AMD PQOS features
+    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
+    // 0x8000'0021: Extended Feature Identification (AMD-specific)
+    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
+    // 0x8000'0022: AMD PMD
+    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
+    // 0x8000'0023: Multi-Key Encrypted Memory
+    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
+    // 0x8000'0024: Reserved
+    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
+    // 0x8000'0025: AMD Secure Encryption additional features
+    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
+#ifdef CPUID_AMD
+    // 0x8000'0026: AMD-specific topology information
+    {SupportsConstant::CONSTANT, NeedsLeafConstant::NEEDSLEAFCONSTANT},
+#else
+    // 0x8000'0026: Reserved
+    {SupportsConstant::CONSTANT, NeedsLeafConstant::NOLEAFCONSTANT},
+#endif
   }};
 
   using GetCPUIDPtr = uint32_t (*)();
