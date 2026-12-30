@@ -205,6 +205,8 @@ uint64_t HandleNewClone(FEX::HLE::ThreadStateObject* Thread, FEXCore::Context::C
     // Unlock the mutexes on both sides of the fork
     FEX::HLE::_SyscallHandler->UnlockAfterFork(Frame->Thread, true);
 
+    Thread->Thread->CurrentFrame->InSyscallInfo = 0;
+
     ::syscall(SYS_rt_sigprocmask, SIG_SETMASK, &CloneArgs->SignalMask, nullptr, sizeof(CloneArgs->SignalMask));
 
     Thread->Thread->CurrentFrame->State.gregs[FEXCore::X86State::REG_RAX] = 0;
