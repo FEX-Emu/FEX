@@ -2175,7 +2175,7 @@
         "prfm pldl3keep, [x4]"
       ]
     },
-    "db 0x0f, 0x18, 0x20;": {
+    "db 0x0f, 0x18, 0x20": {
       "ExpectedInstructionCount": 0,
       "Comment": [
         "GROUP16 0x0F 0x18 /4",
@@ -2184,7 +2184,7 @@
       ],
       "ExpectedArm64ASM": []
     },
-    "db 0x0f, 0x0d, 0x00": {
+    "prefetch byte [rax]": {
       "ExpectedInstructionCount": 1,
       "Comment": [
         "GROUPP 0x0F 0x0D /0",

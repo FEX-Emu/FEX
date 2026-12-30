@@ -80,10 +80,10 @@
         "sha256su1 v16.4s, v2.4s, v3.4s"
       ]
     },
-    "db 0xc4, 0xe2, 0x77, 0xcb, 0xc2 ; vsha512rnds2 ymm0, ymm1, xmm2": {
+    "{vex} vsha512rnds2 ymm0, ymm1, xmm2": {
       "ExpectedInstructionCount": 16,
       "Comment": [
-        "0xf2 0x0f 0x38 0xcb"
+        "Map 2 0b11 0xcb 256-bit"
       ],
       "ExpectedArm64ASM": [
         "ldr q2, [x28, #192]",
@@ -104,10 +104,10 @@
         "str q5, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x7f, 0xcc, 0xc1 ; vsha512msg1 ymm0, xmm1": {
+    "{vex} vsha512msg1 ymm0, xmm1": {
       "ExpectedInstructionCount": 4,
       "Comment": [
-        "0xf2 0x0f 0x38 0xcc"
+        "Map 2 0b11 0xcc 256-bit"
       ],
       "ExpectedArm64ASM": [
         "ldr q2, [x28, #192]",
@@ -116,10 +116,10 @@
         "str q2, [x28, #192]"
       ]
     },
-    "db 0xc4, 0xe2, 0x7f, 0xcd, 0xc1 ; vsha512msg2 ymm0, ymm1": {
+    "{vex} vsha512msg2 ymm0, ymm1": {
       "ExpectedInstructionCount": 6,
       "Comment": [
-        "0xf2 0x0f 0x38 0xcd"
+        "Map 2 0b11 0xcd 256-bit"
       ],
       "ExpectedArm64ASM": [
         "ldr q2, [x28, #208]",
