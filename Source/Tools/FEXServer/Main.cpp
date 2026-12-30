@@ -119,6 +119,22 @@ static void DeparentSelf() {
     _exit(0);
   }
 }
+
+static void DetachStdio(bool KeepStderr) {
+  int DevNull = open("/dev/null", O_RDWR);
+  if (DevNull < 0) {
+    return;
+  }
+
+  dup2(DevNull, STDIN_FILENO);
+  dup2(DevNull, STDOUT_FILENO);
+  if (!KeepStderr) {
+    dup2(DevNull, STDERR_FILENO);
+  }
+  if (DevNull > STDERR_FILENO) {
+    close(DevNull);
+  }
+}
 } // namespace
 
 int main(int argc, char** argv, char** const envp) {
@@ -216,6 +232,13 @@ int main(int argc, char** argv, char** const envp) {
     // Only start a log thread if we are in the foreground.
     // Prevents FEX from trying to log to nothing.
     Logger::StartLogThread();
+  }
+
+  if (!Options.Foreground) {
+    // Detach inherited stdio so a daemonized FEXServer (and any FUSE child it
+    // spawns) does not hold a caller's stdout/stderr pipes open until
+    // PersistentTimeout expires.
+    DetachStdio(EnableLoggingThread);
   }
 
   if (!SquashFS::InitializeSquashFS()) {
