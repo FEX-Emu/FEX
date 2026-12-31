@@ -61,6 +61,8 @@
         "AffectsCodeGen": "true",
         "Comment": "Technically affects codegen, but this is serialized elsewhere.",
         "Enums": {
+          "ENABLEPROSPECTIVE": "enableprospective",
+          "DISABLEPROSPECTIVE": "disableprospective",
           "ENABLESVE": "enablesve",
           "DISABLESVE": "disablesve",
           "ENABLESVE2P1": "enablesve2p1",
@@ -121,6 +123,7 @@
         "Desc": [
           "Allows controlling of the CPU features in the JIT.",
           "\toff: Default CPU features queried from CPU features",
+          "\t{enable,disable}prospective: Will enable or disable the use of prospective features, which are implemented ahead of physical x86 hardware and so should be considered experimental",
           "\t{enable,disable}sve: Will force enable or disable sve even if the host doesn't support it",
           "\t{enable,disable}sve2p1: Will force enable or disable sve2.1 even if the host doesn't support it",
           "\t{enable,disable}avx: Will force enable or disable avx even if the host doesn't support it",

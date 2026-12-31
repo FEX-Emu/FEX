@@ -422,6 +422,7 @@ static void OverrideFeatures(FEXCore::HostFeatures* Features, uint64_t ForceSVEW
   const bool Enable##name = (HostFeatures() & FEXCore::Config::HostFeatures::ENABLE##enum_name) != 0;   \
   LogMan::Throw::AFmt(!(Disable##name && Enable##name), "Disabling and Enabling CPU feature (" #name ") is mutually exclusive");
 
+  ENABLE_DISABLE_OPTION(SupportsProspective, PROSPECTIVE, PROSPECTIVE);
   ENABLE_DISABLE_OPTION(SupportsAVXInst, AVX, AVX);
   ENABLE_DISABLE_OPTION(ProcessFeatures.SupportsSVE128, SVE, SVE);
   ENABLE_DISABLE_OPTION(SupportsAFP, AFP, AFP);
@@ -577,6 +578,9 @@ void FetchHostFeatures(FEX::CPUFeatures& Features, FEXCore::HostFeatures& HostFe
                        uint64_t MIDR) {
   FEX_CONFIG_OPT(ForceSVEWidth, FORCESVEWIDTH);
   FEX_CONFIG_OPT(Is64BitMode, IS64BIT_MODE);
+
+  // Default prospective features to being off.
+  HostFeatures.SupportsProspective = false;
 
   HostFeatures.SupportsCacheMaintenanceOps = SupportsCacheMaintenanceOps;
 

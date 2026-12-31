@@ -196,6 +196,10 @@ int main(int argc, char** argv, char** const envp) {
   FEXCore::Core::CPUState State;
 
   auto HostFeatures = FEX::FetchHostFeatures(Loader.Is64BitMode());
+
+  // Force on support for prospective features, for the sake of testing.
+  HostFeatures.SupportsProspective = true;
+
   auto CTX = FEXCore::Context::Context::CreateNewContext(HostFeatures);
 
 #ifndef _WIN32
