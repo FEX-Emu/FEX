@@ -1,0 +1,83 @@
+{
+  "Features": {
+    "Bitness": 64,
+    "EnabledHostFeatures": [
+      "PROSPECTIVE"
+    ],
+    "DisabledHostFeatures": [
+      "SVE128",
+      "SVE256",
+      "AFP",
+      "FLAGM",
+      "FLAGM2",
+      "CRYPTO"
+    ],
+    "BinaryCacheVersion": 55
+  },
+  "Instructions": {
+    "db 0xc4, 0b11100111, 0b01111000, 0xf7, 0b11000011, 0x04, 0x03, 0x02, 0x01; bext eax, ebx, 0x01020304": {
+      "ExpectedInstructionCount": 8,
+      "Comment": [
+        "Map 7 0b00 0xF7 128-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, #0x10000",
+        "mov w21, #0x10000",
+        "str x21, [x28, #24]",
+        "mov w0, #0x401",
+        "str x0, [x28, #1296]",
+        "str x20, [x28, #1304]",
+        "ldr x0, [x28, #2808]",
+        "br x0"
+      ]
+    },
+    "db 0xc4, 0b11100111, 0b11111000, 0xf7, 0b11000011, 0x08, 0x07, 0x06, 0x05; bext rax, rbx, 0x05060708": {
+      "ExpectedInstructionCount": 8,
+      "Comment": [
+        "Map 7 0b00 0xF7 128-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, #0x10000",
+        "mov w21, #0x10000",
+        "str x21, [x28, #24]",
+        "mov w0, #0x401",
+        "str x0, [x28, #1296]",
+        "str x20, [x28, #1304]",
+        "ldr x0, [x28, #2808]",
+        "br x0"
+      ]
+    },
+    "db 0xc4, 0b11100111, 0b01101000, 0xf5, 0b11000011, 0x04, 0x03, 0x02, 0x01; bins eax, ecx, ebx, 0x01020304": {
+      "ExpectedInstructionCount": 8,
+      "Comment": [
+        "Map 7 0b00 0xF5 128-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, #0x10000",
+        "mov w21, #0x10000",
+        "str x21, [x28, #24]",
+        "mov w0, #0x401",
+        "str x0, [x28, #1296]",
+        "str x20, [x28, #1304]",
+        "ldr x0, [x28, #2808]",
+        "br x0"
+      ]
+    },
+    "db 0xc4, 0b11100111, 0b11101000, 0xf5, 0b11000011, 0x08, 0x07, 0x06, 0x05; bins rax, rcx, rbx, 0x05060708": {
+      "ExpectedInstructionCount": 8,
+      "Comment": [
+        "Map 7 0b00 0xF5 128-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, #0x10000",
+        "mov w21, #0x10000",
+        "str x21, [x28, #24]",
+        "mov w0, #0x401",
+        "str x0, [x28, #1296]",
+        "str x20, [x28, #1304]",
+        "ldr x0, [x28, #2808]",
+        "br x0"
+      ]
+    }
+  }
+}

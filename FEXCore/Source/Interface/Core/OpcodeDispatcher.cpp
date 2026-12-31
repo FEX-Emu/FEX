@@ -1918,18 +1918,18 @@ void OpDispatchBuilder::RORX(OpcodeArgs) {
 
 void OpDispatchBuilder::BEXTOp(OpcodeArgs) {
   const auto OperandSize = std::min(OpSizeFromDst(Op), GetGPROpSize());
-  const auto OperandSizeBits = uint8_t(IR::OpSizeAsBits(OperandSize));
+  const uint32_t OperandSizeBits = IR::OpSizeAsBits(OperandSize);
   auto FieldSrc = LoadSourceGPR_WithOpSize(Op, Op->Src[0], OperandSize, Op->Flags, {.AllowUpperGarbage = true});
 
   // 32-bit immediate, but upper 16 bits intentionally ignored.
   const auto OpSpec = uint32_t(Op->Src[1].Literal());
-  const auto Start = uint8_t(OpSpec & 0xFF);
-  const auto Len = uint8_t((OpSpec >> 8) & 0xFF);
-  const auto TopPlus1 = std::min<unsigned int>(Start + Len, OperandSizeBits);
+  const uint32_t Start = uint8_t(OpSpec & 0xFF);
+  const uint32_t Len = uint8_t((OpSpec >> 8) & 0xFF);
+  const uint32_t TopPlus1 = std::min(Start + Len, OperandSizeBits);
 
   Ref Result;
   if (Len > 0 && Start < TopPlus1) {
-    const auto EffectiveLen = uint8_t(TopPlus1 - Start);
+    const uint32_t EffectiveLen = TopPlus1 - Start;
     Result = _Bfe(OperandSize, EffectiveLen, Start, FieldSrc);
   } else {
     Result = _Constant(0);
@@ -1940,19 +1940,19 @@ void OpDispatchBuilder::BEXTOp(OpcodeArgs) {
 
 void OpDispatchBuilder::BINSOp(OpcodeArgs) {
   const auto OperandSize = std::min(OpSizeFromDst(Op), GetGPROpSize());
-  const auto OperandSizeBits = uint8_t(IR::OpSizeAsBits(OperandSize));
+  const uint32_t OperandSizeBits = IR::OpSizeAsBits(OperandSize);
   auto RestSrc = LoadSourceGPR_WithOpSize(Op, Op->Src[0], OperandSize, Op->Flags, {.AllowUpperGarbage = true});
   auto FieldSrc = LoadSourceGPR_WithOpSize(Op, Op->Src[1], OperandSize, Op->Flags, {.AllowUpperGarbage = true});
 
   // 32-bit immediate, but upper 16 bits intentionally ignored.
   const auto OpSpec = uint32_t(Op->Src[2].Literal());
-  const auto Start = uint8_t(OpSpec & 0xFF);
-  const auto Len = uint8_t((OpSpec >> 8) & 0xFF);
-  const auto TopPlus1 = std::min<unsigned int>(Start + Len, OperandSizeBits);
+  const uint32_t Start = uint8_t(OpSpec & 0xFF);
+  const uint32_t Len = uint8_t((OpSpec >> 8) & 0xFF);
+  const uint32_t TopPlus1 = std::min(Start + Len, OperandSizeBits);
 
   Ref Result;
   if (Len > 0 && Start < TopPlus1) {
-    const auto EffectiveLen = uint8_t(TopPlus1 - Start);
+    const uint32_t EffectiveLen = TopPlus1 - Start;
     Result = _Bfi(OperandSize, EffectiveLen, Start, RestSrc, FieldSrc);
   } else {
     Result = RestSrc;
