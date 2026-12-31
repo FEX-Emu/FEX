@@ -1,0 +1,163 @@
+{
+  "Features": {
+    "Bitness": 64,
+    "EnabledHostFeatures": [
+      "PROSPECTIVE"
+    ],
+    "DisabledHostFeatures": [
+      "SVE128",
+      "SVE256",
+      "AFP",
+      "FLAGM",
+      "FLAGM2",
+      "CRYPTO"
+    ],
+    "BinaryCacheVersion": 55
+  },
+  "Instructions": {
+    "aadd dword [rax], ecx": {
+      "ExpectedInstructionCount": 10,
+      "Comment": [
+        "NP 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, #0x4",
+        "movk w20, #0x1, lsl #16",
+        "mov w21, #0x10000",
+        "str x21, [x28, #24]",
+        "mov w0, #0x401",
+        "movk w0, #0x206, lsl #16",
+        "str x0, [x28, #1296]",
+        "str x20, [x28, #1304]",
+        "ldr x0, [x28, #2808]",
+        "br x0"
+      ]
+    },
+    "aadd qword [rax], rdx": {
+      "ExpectedInstructionCount": 10,
+      "Comment": [
+        "NP 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, #0x5",
+        "movk w20, #0x1, lsl #16",
+        "mov w21, #0x10000",
+        "str x21, [x28, #24]",
+        "mov w0, #0x401",
+        "movk w0, #0x206, lsl #16",
+        "str x0, [x28, #1296]",
+        "str x20, [x28, #1304]",
+        "ldr x0, [x28, #2808]",
+        "br x0"
+      ]
+    },
+    "aand dword [rax], ecx": {
+      "ExpectedInstructionCount": 10,
+      "Comment": [
+        "0x66 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, #0x5",
+        "movk w20, #0x1, lsl #16",
+        "mov w21, #0x10000",
+        "str x21, [x28, #24]",
+        "mov w0, #0x401",
+        "movk w0, #0x206, lsl #16",
+        "str x0, [x28, #1296]",
+        "str x20, [x28, #1304]",
+        "ldr x0, [x28, #2808]",
+        "br x0"
+      ]
+    },
+    "aand qword [rax], rdx": {
+      "ExpectedInstructionCount": 10,
+      "Comment": [
+        "0x66 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, #0x6",
+        "movk w20, #0x1, lsl #16",
+        "mov w21, #0x10000",
+        "str x21, [x28, #24]",
+        "mov w0, #0x401",
+        "movk w0, #0x206, lsl #16",
+        "str x0, [x28, #1296]",
+        "str x20, [x28, #1304]",
+        "ldr x0, [x28, #2808]",
+        "br x0"
+      ]
+    },
+    "aor dword [rax], ecx": {
+      "ExpectedInstructionCount": 10,
+      "Comment": [
+        "0xf2 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, #0x5",
+        "movk w20, #0x1, lsl #16",
+        "mov w21, #0x10000",
+        "str x21, [x28, #24]",
+        "mov w0, #0x401",
+        "movk w0, #0x206, lsl #16",
+        "str x0, [x28, #1296]",
+        "str x20, [x28, #1304]",
+        "ldr x0, [x28, #2808]",
+        "br x0"
+      ]
+    },
+    "aor qword [rax], rdx": {
+      "ExpectedInstructionCount": 10,
+      "Comment": [
+        "0xf2 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, #0x6",
+        "movk w20, #0x1, lsl #16",
+        "mov w21, #0x10000",
+        "str x21, [x28, #24]",
+        "mov w0, #0x401",
+        "movk w0, #0x206, lsl #16",
+        "str x0, [x28, #1296]",
+        "str x20, [x28, #1304]",
+        "ldr x0, [x28, #2808]",
+        "br x0"
+      ]
+    },
+    "axor dword [rax], ecx": {
+      "ExpectedInstructionCount": 10,
+      "Comment": [
+        "0xf3 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, #0x5",
+        "movk w20, #0x1, lsl #16",
+        "mov w21, #0x10000",
+        "str x21, [x28, #24]",
+        "mov w0, #0x401",
+        "movk w0, #0x206, lsl #16",
+        "str x0, [x28, #1296]",
+        "str x20, [x28, #1304]",
+        "ldr x0, [x28, #2808]",
+        "br x0"
+      ]
+    },
+    "axor qword [rax], rdx": {
+      "ExpectedInstructionCount": 10,
+      "Comment": [
+        "0xf3 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "mov w20, #0x6",
+        "movk w20, #0x1, lsl #16",
+        "mov w21, #0x10000",
+        "str x21, [x28, #24]",
+        "mov w0, #0x401",
+        "movk w0, #0x206, lsl #16",
+        "str x0, [x28, #1296]",
+        "str x20, [x28, #1304]",
+        "ldr x0, [x28, #2808]",
+        "br x0"
+      ]
+    }
+  }
+}
