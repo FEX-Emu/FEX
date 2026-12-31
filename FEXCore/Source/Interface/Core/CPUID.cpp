@@ -710,6 +710,10 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_07h(uint32_t Leaf) const {
   // CMPCCXADD is only enabled when we have suitable atomic operations (i.e., CAS).
   const uint32_t SupportsCMPCCXADD = CTX->HostFeatures.SupportsAtomics;
 
+  // Prospective features, implemented before physical hardware is available.
+  // Remove the SupportsProspective control from these when they have been validated against physical hardware behavior in the future.
+  const uint32_t SupportsRAOInt = CTX->HostFeatures.SupportsProspective && CTX->HostFeatures.SupportsAtomics;
+
   if (Leaf == 0) {
 #ifndef _WIN32
     constexpr uint32_t SUPPORTS_RDPID = 1;
@@ -732,7 +736,8 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_07h(uint32_t Leaf) const {
     const uint32_t X87DataPtrExcept = (CTX->Config.JITFeatures & FEXCore::Config::JITFeatures::ENABLEX87FIP) == 0;
 
     // Number of subfunctions
-    Res.eax = uint32_t(SupportsAVXVNNI || SupportsAVXConvert || SupportsAVXIFMA || SupportsCMPCCXADD || SupportsSHA512);
+    Res.eax = uint32_t(
+      SupportsAVXVNNI || SupportsAVXConvert || SupportsAVXIFMA || SupportsCMPCCXADD || SupportsSHA512 || SupportsRAOInt);
 
     Res.ebx = (1 << 0) |                       // FS/GS support
               (0 << 1) |                       // TSC adjust MSR
@@ -836,7 +841,7 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_07h(uint32_t Leaf) const {
     Res.eax = (SupportsSHA512 << 0) |    // SHA512
               (0U << 1) |                // SM3
               (0U << 2) |                // SM4
-              (0U << 3) |                // RAO_INT
+              (SupportsRAOInt << 3) |    // RAO_INT
               (SupportsAVXVNNI << 4) |   // AVX_VNNI
               (0U << 5) |                // AVX512_BF16
               (0U << 6) |                // LASS (Linear Address Space Separation)

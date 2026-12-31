@@ -52,6 +52,7 @@ public:
   bool Feat_avx_ifma {};
   bool Feat_sha512 {};
   bool Feat_cmpccxadd {};
+  bool Feat_rao_int {};
 
 private:
   void GetFeatures() {
@@ -97,6 +98,7 @@ private:
         Feat_avx_vnni_int8 = Feat_avx && (data_7_1.edx & (1U << 4));
         Feat_avx_ne_convert = Feat_avx && (data_7_1.edx & (1U << 5));
         Feat_avx_vnni_int16 = Feat_avx && (data_7_1.edx & (1U << 10));
+        Feat_rao_int = data_7_1.eax & (1U << 3);
       }
     }
 

@@ -255,6 +255,7 @@ int main(int argc, char** argv, char** const envp) {
   const bool SupportsAVXVNNIINT8 = Feature.Feat_avx_vnni_int8;
   const bool SupportsAVXVNNIINT16 = Feature.Feat_avx_vnni_int16;
   const bool SupportsCMPCCXADD = Feature.Feat_cmpccxadd;
+  const bool SupportsRAOInt = Feature.Feat_rao_int;
 
   TestUnsupported |=
     (!Supports3DNow && Loader.Requires3DNow()) || (!SupportsSSE4A && Loader.RequiresSSE4A()) || (!SupportsBMI1 && Loader.RequiresBMI1()) ||
@@ -271,6 +272,7 @@ int main(int argc, char** argv, char** const envp) {
   TestUnsupported |= !SupportsAVXVNNIINT8 && Loader.RequiresAVXVNNIINT8();
   TestUnsupported |= !SupportsAVXVNNIINT16 && Loader.RequiresAVXVNNIINT16();
   TestUnsupported |= !SupportsCMPCCXADD && Loader.RequiresCMPCCXADD();
+  TestUnsupported |= !SupportsRAOInt && Loader.RequiresRAOInt();
 
 #ifdef _WIN32
   TestUnsupported |= Loader.RequiresLinux();

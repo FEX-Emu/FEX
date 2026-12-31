@@ -4929,6 +4929,20 @@ void OpDispatchBuilder::ALUOp(OpcodeArgs, FEXCore::IR::IROps ALUIROp, FEXCore::I
   }
 }
 
+void OpDispatchBuilder::RAOIntOp(OpcodeArgs, FEXCore::IR::RAOIntOpKind OpKind) {
+  const auto Size = OpSizeFromSrc(Op);
+  const auto Value = LoadSourceGPR_WithOpSize(Op, Op->Src[0], Size, Op->Flags, {.AllowUpperGarbage = true});
+  const auto Addr = MakeSegmentAddress(Op, Op->Dest, Size);
+
+  switch (OpKind) {
+  case FEXCore::IR::RAOIntOpKind::ADD: _AtomicRelaxedAdd(Size, Value, Addr); break;
+  case FEXCore::IR::RAOIntOpKind::AND: _AtomicRelaxedAnd(Size, Value, Addr); break;
+  case FEXCore::IR::RAOIntOpKind::OR: _AtomicRelaxedOr(Size, Value, Addr); break;
+  case FEXCore::IR::RAOIntOpKind::XOR: _AtomicRelaxedXor(Size, Value, Addr); break;
+  default: LOGMAN_THROW_A_FMT(false, "Unrecognized RAO-INT operation kind"); break;
+  }
+}
+
 void OpDispatchBuilder::LSLOp(OpcodeArgs) {
   // Emulate by always returning failure, this deviates from both Linux and Windows but
   // shouldn't be depended on by anything.
