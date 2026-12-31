@@ -713,6 +713,7 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_07h(uint32_t Leaf) const {
   // Prospective features, implemented before physical hardware is available.
   // Remove the SupportsProspective control from these when they have been validated against physical hardware behavior in the future.
   const uint32_t SupportsRAOInt = CTX->HostFeatures.SupportsProspective && CTX->HostFeatures.SupportsAtomics;
+  const uint32_t SupportsBMI3 = CTX->HostFeatures.SupportsProspective;
 
   if (Leaf == 0) {
 #ifndef _WIN32
@@ -737,7 +738,7 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_07h(uint32_t Leaf) const {
 
     // Number of subfunctions
     Res.eax = uint32_t(
-      SupportsAVXVNNI || SupportsAVXConvert || SupportsAVXIFMA || SupportsCMPCCXADD || SupportsSHA512 || SupportsRAOInt);
+      SupportsAVXVNNI || SupportsAVXConvert || SupportsAVXIFMA || SupportsCMPCCXADD || SupportsSHA512 || SupportsRAOInt || SupportsBMI3);
 
     Res.ebx = (1 << 0) |                       // FS/GS support
               (0 << 1) |                       // TSC adjust MSR
@@ -877,13 +878,21 @@ FEXCore::CPUID::FunctionResults CPUIDEmu::Function_07h(uint32_t Leaf) const {
               (0U << 2) | // Reserved
               (0U << 3);  // CPUIDMAXVAL_LIM_RMV
 
-    // Bits 6-31 also reserved.
-    Res.ecx = (0U << 0) | // RDT_M_ASYM
-              (0U << 1) | // RDT_A_ASYM
-              (0U << 2) | // Reserved
-              (0U << 3) | // Reserved
-              (0U << 4) | // Reserved
-              (0U << 5);  // MSR_IMM
+    // Bits 14-31 also reserved.
+    Res.ecx = (0U << 0) |           // RDT_M_ASYM
+              (0U << 1) |           // RDT_A_ASYM
+              (0U << 2) |           // Reserved
+              (0U << 3) |           // Reserved
+              (0U << 4) |           // Reserved
+              (0U << 5) |           // MSR_IMM
+              (0U << 6) |           // Reserved
+              (0U << 7) |           // Reserved
+              (0U << 8) |           // Reserved
+              (0U << 9) |           // Reserved
+              (0U << 10) |          // Reserved
+              (0U << 11) |          // Reserved
+              (0U << 12) |          // Reserved
+              (SupportsBMI3 << 13); // BMI3
 
     // Bits 25-31 also reserved.
     Res.edx = (0U << 0) |                 // Reserved

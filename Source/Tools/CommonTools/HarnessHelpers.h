@@ -330,6 +330,7 @@ public:
     FEATURE_SHA512 = (1ULL << 30),
     FEATURE_CMPCCXADD = (1ULL << 31),
     FEATURE_RAO_INT = (1ULL << 32),
+    FEATURE_BMI3 = (1ULL << 33),
   };
 
   bool Requires3DNow() const {
@@ -430,6 +431,9 @@ public:
   }
   bool RequiresRAOInt() const {
     return BaseConfig.OptionHostFeatures & HostFeatures::FEATURE_RAO_INT;
+  }
+  bool RequiresBMI3() const {
+    return BaseConfig.OptionHostFeatures & HostFeatures::FEATURE_BMI3;
   }
 
 private:
@@ -664,6 +668,9 @@ public:
   }
   bool RequiresRAOInt() const {
     return Config.RequiresRAOInt();
+  }
+  bool RequiresBMI3() const {
+    return Config.RequiresBMI3();
   }
 
 private:

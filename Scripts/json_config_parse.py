@@ -96,6 +96,7 @@ class HostFeatures(Flag) :
     FEATURE_SHA512 = (1 << 30)
     FEATURE_CMPCCXADD = (1 << 31)
     FEATURE_RAO_INT = (1 << 32)
+    FEATURE_BMI3 = (1 << 33)
 
 RegStringLookup = {
     "NONE":  Regs.REG_NONE,
@@ -191,6 +192,7 @@ HostFeaturesLookup = {
     "SHA512" : HostFeatures.FEATURE_SHA512,
     "CMPCCXADD": HostFeatures.FEATURE_CMPCCXADD,
     "RAO_INT": HostFeatures.FEATURE_RAO_INT,
+    "BMI3": HostFeatures.FEATURE_BMI3,
 }
 
 def parse_hexstring(s):

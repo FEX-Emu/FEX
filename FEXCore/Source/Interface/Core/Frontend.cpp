@@ -837,8 +837,7 @@ Decoder::DecodedBlockStatus Decoder::NormalOpHeader(const FEXCore::X86Tables::X8
       case 1: map_select = VEX_TABLE_MAP_1; break;
       case 2: map_select = VEX_TABLE_MAP_2; break;
       case 3: map_select = VEX_TABLE_MAP_3; break;
-      // TODO: Enable once map 7 is supported.
-      // case 7: map_select = VEX_TABLE_MAP_7; break;
+      case 7: map_select = VEX_TABLE_MAP_7; break;
       default: return DecodedBlockStatus::INVALID_INST;
       }
     }

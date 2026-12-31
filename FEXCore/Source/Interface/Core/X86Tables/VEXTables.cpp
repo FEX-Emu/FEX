@@ -1468,7 +1468,13 @@ auto BaseTableLambda = [](const auto RuntimeTable) consteval {
 
     {OPD(VEX_TABLE_MAP_3, 0b11, 0xF0), 1, X86InstInfo{"RORX", TYPE_INST, FLAGS_MODRM | FLAGS_VEX_L_0, 1}},
 
-    // VEX Map 4 - 31 (Reserved)
+    // VEX Map 4 - 6 (Reserved)
+
+    // VEX Map 7
+    {OPD(VEX_TABLE_MAP_7, 0b00, 0xF5), 1, X86InstInfo{"BINS", TYPE_INST, FLAGS_MODRM | FLAGS_VEX_1ST_SRC | FLAGS_VEX_L_0, 4}},
+    {OPD(VEX_TABLE_MAP_7, 0b00, 0xF7), 1, X86InstInfo{"BEXT", TYPE_INST, FLAGS_MODRM | FLAGS_VEX_NO_OPERAND | FLAGS_VEX_L_0, 4}},
+
+    // VEX Map 8 - 31 (Reserved)
   };
 #undef OPD
 

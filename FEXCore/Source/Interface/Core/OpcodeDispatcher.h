@@ -577,6 +577,10 @@ public:
   void PEXT(OpcodeArgs);
   void RORX(OpcodeArgs);
 
+  // BMI3 Ops
+  void BEXTOp(OpcodeArgs);
+  void BINSOp(OpcodeArgs);
+
   // ADX Ops
   void ADXOp(OpcodeArgs);
 

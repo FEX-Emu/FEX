@@ -1916,6 +1916,51 @@ void OpDispatchBuilder::RORX(OpcodeArgs) {
   StoreResultGPR(Op, Result);
 }
 
+void OpDispatchBuilder::BEXTOp(OpcodeArgs) {
+  const auto OperandSize = std::min(OpSizeFromDst(Op), GetGPROpSize());
+  const auto OperandSizeBits = uint8_t(IR::OpSizeAsBits(OperandSize));
+  auto FieldSrc = LoadSourceGPR_WithOpSize(Op, Op->Src[0], OperandSize, Op->Flags, {.AllowUpperGarbage = true});
+
+  // 32-bit immediate, but upper 16 bits intentionally ignored.
+  const auto OpSpec = uint32_t(Op->Src[1].Literal());
+  const auto Start = uint8_t(OpSpec & 0xFF);
+  const auto Len = uint8_t((OpSpec >> 8) & 0xFF);
+  const auto TopPlus1 = std::min<unsigned int>(Start + Len, OperandSizeBits);
+
+  Ref Result;
+  if (Len > 0 && Start < TopPlus1) {
+    const auto EffectiveLen = uint8_t(TopPlus1 - Start);
+    Result = _Bfe(OperandSize, EffectiveLen, Start, FieldSrc);
+  } else {
+    Result = _Constant(0);
+  }
+
+  StoreResultGPR_WithOpSize(Op, Op->Dest, Result, OperandSize);
+}
+
+void OpDispatchBuilder::BINSOp(OpcodeArgs) {
+  const auto OperandSize = std::min(OpSizeFromDst(Op), GetGPROpSize());
+  const auto OperandSizeBits = uint8_t(IR::OpSizeAsBits(OperandSize));
+  auto RestSrc = LoadSourceGPR_WithOpSize(Op, Op->Src[0], OperandSize, Op->Flags, {.AllowUpperGarbage = true});
+  auto FieldSrc = LoadSourceGPR_WithOpSize(Op, Op->Src[1], OperandSize, Op->Flags, {.AllowUpperGarbage = true});
+
+  // 32-bit immediate, but upper 16 bits intentionally ignored.
+  const auto OpSpec = uint32_t(Op->Src[2].Literal());
+  const auto Start = uint8_t(OpSpec & 0xFF);
+  const auto Len = uint8_t((OpSpec >> 8) & 0xFF);
+  const auto TopPlus1 = std::min<unsigned int>(Start + Len, OperandSizeBits);
+
+  Ref Result;
+  if (Len > 0 && Start < TopPlus1) {
+    const auto EffectiveLen = uint8_t(TopPlus1 - Start);
+    Result = _Bfi(OperandSize, EffectiveLen, Start, RestSrc, FieldSrc);
+  } else {
+    Result = RestSrc;
+  }
+
+  StoreResultGPR_WithOpSize(Op, Op->Dest, Result, OperandSize);
+}
+
 void OpDispatchBuilder::MULX(OpcodeArgs) {
   // RDX is the implied source operand in the instruction
   const auto OpSize = OpSizeFromSrc(Op);

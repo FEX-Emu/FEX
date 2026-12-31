@@ -38,6 +38,9 @@ constexpr DispatchTableEntry OpDispatch_VEXTable[] = {
   {OPD(VEX_TABLE_MAP_2, 0b11, 0xF7), 1, &OpDispatchBuilder::BMI2Shift},
 
   {OPD(VEX_TABLE_MAP_3, 0b11, 0xF0), 1, &OpDispatchBuilder::RORX},
+
+  {OPD(VEX_TABLE_MAP_7, 0b00, 0xF5), 1, &OpDispatchBuilder::BINSOp},
+  {OPD(VEX_TABLE_MAP_7, 0b00, 0xF7), 1, &OpDispatchBuilder::BEXTOp},
 };
 #undef OPD
 
