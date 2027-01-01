@@ -530,7 +530,12 @@ constexpr size_t MAX_0F_3A_TABLE_SIZE = (1 << 11);
 constexpr size_t MAX_3DNOW_TABLE_SIZE = 256;
 // VEX
 // map_select(2 bits for now) | vex.pp (2 bits) | opcode (8bit)
-constexpr size_t MAX_VEX_TABLE_SIZE = (1 << 13);
+constexpr uint8_t VEX_TABLE_MAP_1 = 0b00;
+constexpr uint8_t VEX_TABLE_MAP_2 = 0b01;
+constexpr uint8_t VEX_TABLE_MAP_3 = 0b10;
+constexpr uint8_t VEX_TABLE_MAP_7 = 0b11;
+
+constexpr size_t MAX_VEX_TABLE_SIZE = (1 << 12);
 // VEX group ops
 // group select (3 bits for now) | ModRM opcode (3 bits)
 constexpr size_t MAX_VEX_GROUP_TABLE_SIZE = (1 << 7);
