@@ -786,7 +786,7 @@ Decoder::DecodedBlockStatus Decoder::NormalOpHeader(const FEXCore::X86Tables::X8
       return DecodedBlockStatus::INVALID_INST;
     }
 
-    uint16_t map_select = 1;
+    uint16_t map_select = VEX_TABLE_MAP_1;
     uint16_t pp = 0;
     const uint8_t Byte1 = ReadByte();
     DecodedHeader options {};
@@ -832,13 +832,19 @@ Decoder::DecodedBlockStatus Decoder::NormalOpHeader(const FEXCore::X86Tables::X8
       if (options.w) {
         DecodeInst->Flags |= DecodeFlags::FLAG_OPTION_AVX_W;
       }
-      if (!(map_select >= 1 && map_select <= 3)) {
-        return DecodedBlockStatus::INVALID_INST;
+
+      switch (map_select) {
+      case 1: map_select = VEX_TABLE_MAP_1; break;
+      case 2: map_select = VEX_TABLE_MAP_2; break;
+      case 3: map_select = VEX_TABLE_MAP_3; break;
+      // TODO: Enable once map 7 is supported.
+      // case 7: map_select = VEX_TABLE_MAP_7; break;
+      default: return DecodedBlockStatus::INVALID_INST;
       }
     }
 
     uint16_t VEXOp = ReadByte();
-#define OPD(map_select, pp, opcode) (((map_select - 1) << 10) | (pp << 8) | (opcode))
+#define OPD(map_select, pp, opcode) ((map_select << 10) | (pp << 8) | (opcode))
     Op = OPD(map_select, pp, VEXOp);
 #undef OPD
 
