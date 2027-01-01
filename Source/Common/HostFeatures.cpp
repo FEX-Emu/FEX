@@ -435,6 +435,7 @@ static void OverrideFeatures(FEXCore::HostFeatures* Features, uint64_t ForceSVEW
   ENABLE_DISABLE_OPTION(SupportsFlagM, FlagM, FLAGM);
   ENABLE_DISABLE_OPTION(SupportsFlagM2, FlagM2, FLAGM2);
   ENABLE_DISABLE_OPTION(SupportsFRINTTS, FRINTTS, FRINTTS);
+  ENABLE_DISABLE_OPTION(SupportsSHA512, SHA512, SHA512);
   ENABLE_DISABLE_OPTION(SupportsRPRES, RPRES, RPRES);
   ENABLE_DISABLE_OPTION(SupportsSVEBitPerm, SVEBITPERM, SVEBITPERM);
   ENABLE_DISABLE_OPTION(SupportsPreserveAllABI, PRESERVEALLABI, PRESERVEALLABI);
@@ -603,7 +604,7 @@ void FetchHostFeatures(FEX::CPUFeatures& Features, FEXCore::HostFeatures& HostFe
   HostFeatures.SupportsDotProd = Features.Supports(CPUFeatures::Feature::DotProd);
   HostFeatures.SupportsBF16 = Features.Supports(CPUFeatures::Feature::BF16);
   HostFeatures.SupportsSVE2_1 = Features.Supports(CPUFeatures::Feature::SVE2_1);
-  HostFeatures.SupportsSHA512 = Features.Supports(CPUFeatures::Feature::SHA512) && Features.Supports(CPUFeatures::Feature::SHA3);
+  HostFeatures.SupportsSHA512 = Features.Supports(CPUFeatures::Feature::SHA512);
 
 #ifdef VIXL_SIMULATOR
   // Hardcode enable SVE with 256-bit wide registers.
