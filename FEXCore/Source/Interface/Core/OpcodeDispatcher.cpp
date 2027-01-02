@@ -4143,8 +4143,12 @@ void OpDispatchBuilder::CMPXCHGPairOp(OpcodeArgs) {
 
 void OpDispatchBuilder::CMPccXADDOp(OpcodeArgs, uint8_t CondCode) {
   auto Addr = MakeSegmentAddress(Op, Op->Dest);
-  auto Threshold = LoadSourceGPR(Op, Op->Src[1], Op->Flags);
-  auto Addend = LoadSourceGPR(Op, Op->Src[0], Op->Flags);
+  auto Threshold = LoadSourceGPR(Op, Op->Src[1], Op->Flags, {.AllowUpperGarbage = true});
+  auto Addend = LoadSourceGPR(Op, Op->Src[0], Op->Flags, {.AllowUpperGarbage = true});
+
+  // Ensure that existing flags are invalidated before we forcibly replace them.
+  InvalidatePF_AF();
+  HandleNZCVWrite();
 
   Ref Result;
   if (auto Cond = MapOpConditionToNZCV(CondCode, true); Cond) {
@@ -4153,10 +4157,11 @@ void OpDispatchBuilder::CMPccXADDOp(OpcodeArgs, uint8_t CondCode) {
     const bool Inverted = !ParityJumpIsJP(CondCode);
     Result = _AtomicFetchParityCondAdd(OpSizeFromSrc(Op), Inverted, Addr, Threshold, Addend);
   }
-  StoreResultGPR_WithOpSize(Op, Op->Src[1], Result, OpSizeFromSrc(Op));
 
-  // Ensure flags are set according to the comparison that was done
-  CalculateFlags_SUB(OpSizeFromSrc(Op), Result, Threshold);
+  // Act like a SUB has just happened (because from a semantic perspective it actually has).
+  CFInverted = true;
+
+  StoreResultGPR_WithOpSize(Op, Op->Src[1], Result, OpSizeFromSrc(Op));
 }
 
 void OpDispatchBuilder::CreateJumpBlocks(const fextl::vector<FEXCore::Frontend::Decoder::DecodedBlocks>* Blocks) {

@@ -394,8 +394,8 @@ DEF_OP(AtomicFetchCmpCondAdd) {
   // save original value
   mov(RegSize, Previous, Current);
 
-  // compute comparison
-  cmp(RegSize, Current, Threshold);
+  // compute comparison and stow result for later PF calculation
+  subs(RegSize, REG_PF, Current, Threshold);
 
   // compute modified value
   csel(RegSize, Next, Addend, ARMEmitter::Reg::zr, cc);
@@ -408,8 +408,13 @@ DEF_OP(AtomicFetchCmpCondAdd) {
   sub(RegSize, Previous, Current, Previous);
   (void)cbnz(RegSize, Previous, &LoopTop);
 
-  // write out result GPR
-  mov(RegSize, GetReg(Node), Current);
+  // stow result for later AF calculation
+  eor(ARMEmitter::Size::i32Bit, REG_AF, Current, Threshold);
+
+  if (auto Result = GetReg(Node); Result != Current) {
+    // write out result GPR
+    mov(RegSize, Result, Current);
+  }
 }
 
 DEF_OP(AtomicFetchParityCondAdd) {
@@ -436,9 +441,9 @@ DEF_OP(AtomicFetchParityCondAdd) {
   // save original value
   mov(RegSize, Previous, Current);
 
-  // compute comparison
-  sub(ARMEmitter::Size::i32Bit, Next, Current, Threshold);
-  eor(ARMEmitter::Size::i32Bit, Next, Next, Next, ARMEmitter::ShiftType::LSR, 4);
+  // compute parity comparison and stow result for later PF calculation
+  sub(RegSize, REG_PF, Current, Threshold);
+  eor(ARMEmitter::Size::i32Bit, Next, REG_PF, REG_PF, ARMEmitter::ShiftType::LSR, 4);
   eor(ARMEmitter::Size::i32Bit, Next, Next, Next, ARMEmitter::ShiftType::LSR, 2);
   eor(ARMEmitter::Size::i32Bit, Next, Next, Next, ARMEmitter::ShiftType::LSR, 1);
   tst(ARMEmitter::Size::i32Bit, Next, 0b1);
@@ -454,8 +459,14 @@ DEF_OP(AtomicFetchParityCondAdd) {
   sub(RegSize, Previous, Current, Previous);
   (void)cbnz(RegSize, Previous, &LoopTop);
 
-  // write out result GPR
-  mov(RegSize, GetReg(Node), Current);
+  // restore intended NZCV and stow result for later AF calculation
+  eor(ARMEmitter::Size::i32Bit, REG_AF, Current, Threshold);
+  cmp(RegSize, Current, Threshold);
+
+  if (auto Result = GetReg(Node); Result != Current) {
+    // write out result GPR
+    mov(RegSize, Result, Current);
+  }
 }
 
 DEF_OP(TelemetrySetValue) {
