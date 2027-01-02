@@ -10,7 +10,7 @@
     "DisabledHostFeatures": [
       "AFP"
     ],
-    "BinaryCacheVersion": 55
+    "BinaryCacheVersion": 56
   },
   "Instructions": {
     "sha1nexte xmm0, xmm1": {

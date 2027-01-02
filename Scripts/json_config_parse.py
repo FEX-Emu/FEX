@@ -95,6 +95,8 @@ class HostFeatures(Flag) :
     FEATURE_AVX_IFMA = (1 << 29)
     FEATURE_SHA512 = (1 << 30)
     FEATURE_CMPCCXADD = (1 << 31)
+    FEATURE_RAO_INT = (1 << 32)
+    FEATURE_BMI3 = (1 << 33)
 
 RegStringLookup = {
     "NONE":  Regs.REG_NONE,
@@ -189,6 +191,8 @@ HostFeaturesLookup = {
     "AVX_IFMA" : HostFeatures.FEATURE_AVX_IFMA,
     "SHA512" : HostFeatures.FEATURE_SHA512,
     "CMPCCXADD": HostFeatures.FEATURE_CMPCCXADD,
+    "RAO_INT": HostFeatures.FEATURE_RAO_INT,
+    "BMI3": HostFeatures.FEATURE_BMI3,
 }
 
 def parse_hexstring(s):
@@ -375,10 +379,10 @@ def parse_json(json_text, output_file):
     config_file.write(struct.pack('Q', OptionEntryPoint))
     config_file.write(struct.pack('I', OptionABI.value))
     config_file.write(struct.pack('I', OptionMode.value))
-    config_file.write(struct.pack('I', OptionHostFeatures.value))
+    config_file.write(struct.pack('Q', OptionHostFeatures.value))
 
     # Total length of header, including offsets/counts below
-    headerLength = (8 * 4) + (4 * 3) + (4 * 8)
+    headerLength = (8 * 4) + (4 * 2) + (5 * 8)
     offset = headerLength
 
     #  memory regions offset/count

@@ -196,6 +196,10 @@ int main(int argc, char** argv, char** const envp) {
   FEXCore::Core::CPUState State;
 
   auto HostFeatures = FEX::FetchHostFeatures(Loader.Is64BitMode());
+
+  // Force on support for prospective features, for the sake of testing.
+  HostFeatures.SupportsProspective = true;
+
   auto CTX = FEXCore::Context::Context::CreateNewContext(HostFeatures);
 
 #ifndef _WIN32
@@ -251,6 +255,8 @@ int main(int argc, char** argv, char** const envp) {
   const bool SupportsAVXVNNIINT8 = Feature.Feat_avx_vnni_int8;
   const bool SupportsAVXVNNIINT16 = Feature.Feat_avx_vnni_int16;
   const bool SupportsCMPCCXADD = Feature.Feat_cmpccxadd;
+  const bool SupportsRAOInt = Feature.Feat_rao_int;
+  const bool SupportsBMI3 = Feature.Feat_bmi3;
 
   TestUnsupported |=
     (!Supports3DNow && Loader.Requires3DNow()) || (!SupportsSSE4A && Loader.RequiresSSE4A()) || (!SupportsBMI1 && Loader.RequiresBMI1()) ||
@@ -267,6 +273,8 @@ int main(int argc, char** argv, char** const envp) {
   TestUnsupported |= !SupportsAVXVNNIINT8 && Loader.RequiresAVXVNNIINT8();
   TestUnsupported |= !SupportsAVXVNNIINT16 && Loader.RequiresAVXVNNIINT16();
   TestUnsupported |= !SupportsCMPCCXADD && Loader.RequiresCMPCCXADD();
+  TestUnsupported |= !SupportsRAOInt && Loader.RequiresRAOInt();
+  TestUnsupported |= !SupportsBMI3 && Loader.RequiresBMI3();
 
 #ifdef _WIN32
   TestUnsupported |= Loader.RequiresLinux();

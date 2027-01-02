@@ -123,9 +123,10 @@ struct HostFeatures {
   uint32_t ErrataRNDRRSBroken          : 1 {}; // [37]
   uint32_t ErrataNEPFalseDependency    : 1 {}; // [38]
   uint32_t SupportsSHA512              : 1 {}; // [39]
+  uint32_t SupportsProspective         : 1 {}; // [39]
   // Flag if this is InstCountCI
-  uint32_t IsInstCountCI : 1 {};  // [40]
-  uint32_t pad           : 23 {}; // [63:41]
+  uint32_t IsInstCountCI : 1 {};  // [41]
+  uint32_t pad           : 22 {}; // [63:42]
 
   // This affects codegen, but it isn't machine state
   ProcessFeaturesHash ProcessFeatures {};

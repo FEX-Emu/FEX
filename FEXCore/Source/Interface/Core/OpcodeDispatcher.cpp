@@ -1916,6 +1916,51 @@ void OpDispatchBuilder::RORX(OpcodeArgs) {
   StoreResultGPR(Op, Result);
 }
 
+void OpDispatchBuilder::BEXTOp(OpcodeArgs) {
+  const auto OperandSize = std::min(OpSizeFromDst(Op), GetGPROpSize());
+  const uint32_t OperandSizeBits = IR::OpSizeAsBits(OperandSize);
+  auto FieldSrc = LoadSourceGPR_WithOpSize(Op, Op->Src[0], OperandSize, Op->Flags, {.AllowUpperGarbage = true});
+
+  // 32-bit immediate, but upper 16 bits intentionally ignored.
+  const auto OpSpec = uint32_t(Op->Src[1].Literal());
+  const uint32_t Start = uint8_t(OpSpec & 0xFF);
+  const uint32_t Len = uint8_t((OpSpec >> 8) & 0xFF);
+  const uint32_t TopPlus1 = std::min(Start + Len, OperandSizeBits);
+
+  Ref Result;
+  if (Len > 0 && Start < TopPlus1) {
+    const uint32_t EffectiveLen = TopPlus1 - Start;
+    Result = _Bfe(OperandSize, EffectiveLen, Start, FieldSrc);
+  } else {
+    Result = _Constant(0);
+  }
+
+  StoreResultGPR_WithOpSize(Op, Op->Dest, Result, OperandSize);
+}
+
+void OpDispatchBuilder::BINSOp(OpcodeArgs) {
+  const auto OperandSize = std::min(OpSizeFromDst(Op), GetGPROpSize());
+  const uint32_t OperandSizeBits = IR::OpSizeAsBits(OperandSize);
+  auto RestSrc = LoadSourceGPR_WithOpSize(Op, Op->Src[0], OperandSize, Op->Flags, {.AllowUpperGarbage = true});
+  auto FieldSrc = LoadSourceGPR_WithOpSize(Op, Op->Src[1], OperandSize, Op->Flags, {.AllowUpperGarbage = true});
+
+  // 32-bit immediate, but upper 16 bits intentionally ignored.
+  const auto OpSpec = uint32_t(Op->Src[2].Literal());
+  const uint32_t Start = uint8_t(OpSpec & 0xFF);
+  const uint32_t Len = uint8_t((OpSpec >> 8) & 0xFF);
+  const uint32_t TopPlus1 = std::min(Start + Len, OperandSizeBits);
+
+  Ref Result;
+  if (Len > 0 && Start < TopPlus1) {
+    const uint32_t EffectiveLen = TopPlus1 - Start;
+    Result = _Bfi(OperandSize, EffectiveLen, Start, RestSrc, FieldSrc);
+  } else {
+    Result = RestSrc;
+  }
+
+  StoreResultGPR_WithOpSize(Op, Op->Dest, Result, OperandSize);
+}
+
 void OpDispatchBuilder::MULX(OpcodeArgs) {
   // RDX is the implied source operand in the instruction
   const auto OpSize = OpSizeFromSrc(Op);
@@ -4926,6 +4971,20 @@ void OpDispatchBuilder::ALUOp(OpcodeArgs, FEXCore::IR::IROps ALUIROp, FEXCore::I
     StoreGPRResultWithZExtSemantics(X86State::REG_RAX, Result, ResultSize);
   } else if (!DestIsLockedMem(Op)) {
     StoreResultGPR_WithOpSize(Op, Op->Dest, Result, ResultSize, OpSize::iInvalid, MemoryAccessType::DEFAULT);
+  }
+}
+
+void OpDispatchBuilder::RAOIntOp(OpcodeArgs, FEXCore::IR::RAOIntOpKind OpKind) {
+  const auto Size = OpSizeFromSrc(Op);
+  const auto Value = LoadSourceGPR_WithOpSize(Op, Op->Src[0], Size, Op->Flags, {.AllowUpperGarbage = true});
+  const auto Addr = MakeSegmentAddress(Op, Op->Dest, Size);
+
+  switch (OpKind) {
+  case FEXCore::IR::RAOIntOpKind::ADD: _AtomicRelaxedAdd(Size, Value, Addr); break;
+  case FEXCore::IR::RAOIntOpKind::AND: _AtomicRelaxedAnd(Size, Value, Addr); break;
+  case FEXCore::IR::RAOIntOpKind::OR: _AtomicRelaxedOr(Size, Value, Addr); break;
+  case FEXCore::IR::RAOIntOpKind::XOR: _AtomicRelaxedXor(Size, Value, Addr); break;
+  default: LOGMAN_THROW_A_FMT(false, "Unrecognized RAO-INT operation kind"); break;
   }
 }
 

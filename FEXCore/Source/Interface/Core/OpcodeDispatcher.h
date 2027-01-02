@@ -84,6 +84,13 @@ enum class BTAction {
   BTComplement,
 };
 
+enum class RAOIntOpKind {
+  ADD,
+  AND,
+  OR,
+  XOR,
+};
+
 enum class ForceTSOMode {
   NoOverride,
   ForceDisabled,
@@ -372,6 +379,7 @@ public:
   void MOVVectorNTOp(OpcodeArgs, bool IsAVX);
   void ALURAXOp(OpcodeArgs, FEXCore::IR::IROps ALUIROp);
   void ALUOp(OpcodeArgs, FEXCore::IR::IROps ALUIROp, FEXCore::IR::IROps AtomicFetchOp, unsigned SrcIdx, bool DestRAX);
+  void RAOIntOp(OpcodeArgs, FEXCore::IR::RAOIntOpKind OpKind);
   void LSLOp(OpcodeArgs);
   void INTOp(OpcodeArgs);
   void SyscallOp(OpcodeArgs, bool IsSyscallInst);
@@ -568,6 +576,10 @@ public:
   void PDEP(OpcodeArgs);
   void PEXT(OpcodeArgs);
   void RORX(OpcodeArgs);
+
+  // BMI3 Ops
+  void BEXTOp(OpcodeArgs);
+  void BINSOp(OpcodeArgs);
 
   // ADX Ops
   void ADXOp(OpcodeArgs);

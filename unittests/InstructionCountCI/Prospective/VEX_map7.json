@@ -1,0 +1,57 @@
+{
+  "Features": {
+    "Bitness": 64,
+    "EnabledHostFeatures": [
+      "PROSPECTIVE"
+    ],
+    "DisabledHostFeatures": [
+      "SVE128",
+      "SVE256",
+      "AFP",
+      "FLAGM",
+      "FLAGM2",
+      "CRYPTO"
+    ],
+    "BinaryCacheVersion": 56
+  },
+  "Instructions": {
+    "db 0xc4, 0b11100111, 0b01111000, 0xf7, 0b11000011, 0x04, 0x03, 0x02, 0x01; bext eax, ebx, 0x01020304": {
+      "ExpectedInstructionCount": 1,
+      "Comment": [
+        "Map 7 0b00 0xF7 128-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ubfx w4, w6, #4, #3"
+      ]
+    },
+    "db 0xc4, 0b11100111, 0b11111000, 0xf7, 0b11000011, 0x08, 0x07, 0x06, 0x05; bext rax, rbx, 0x05060708": {
+      "ExpectedInstructionCount": 1,
+      "Comment": [
+        "Map 7 0b00 0xF7 128-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "ubfx x4, x6, #8, #7"
+      ]
+    },
+    "db 0xc4, 0b11100111, 0b01101000, 0xf5, 0b11000011, 0x04, 0x03, 0x02, 0x01; bins eax, ecx, ebx, 0x01020304": {
+      "ExpectedInstructionCount": 2,
+      "Comment": [
+        "Map 7 0b00 0xF5 128-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov x4, x5",
+        "bfi w4, w6, #4, #3"
+      ]
+    },
+    "db 0xc4, 0b11100111, 0b11101000, 0xf5, 0b11000011, 0x08, 0x07, 0x06, 0x05; bins rax, rcx, rbx, 0x05060708": {
+      "ExpectedInstructionCount": 2,
+      "Comment": [
+        "Map 7 0b00 0xF5 128-bit"
+      ],
+      "ExpectedArm64ASM": [
+        "mov x4, x5",
+        "bfi x4, x6, #8, #7"
+      ]
+    }
+  }
+}

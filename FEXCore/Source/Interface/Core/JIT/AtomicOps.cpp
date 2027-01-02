@@ -324,6 +324,52 @@ DEF_OP(AtomicFetchNeg) {
   }
 }
 
+DEF_OP(AtomicRelaxedAdd) {
+  auto Op = IROp->C<IR::IROp_AtomicRelaxedAdd>();
+  const auto MemSize = ConvertSubRegSize48(IROp);
+  LOGMAN_THROW_A_FMT(CTX->HostFeatures.SupportsAtomics, "AtomicRelaxedAdd: Cannot be used without LSE support");
+
+  auto MemSrc = GetReg(Op->Addr);
+  auto Src = GetReg(Op->Value);
+
+  stadd(MemSize, Src, MemSrc);
+}
+
+DEF_OP(AtomicRelaxedAnd) {
+  auto Op = IROp->C<IR::IROp_AtomicRelaxedAnd>();
+  const auto RegSize = ConvertSize48(IROp);
+  const auto MemSize = ConvertSubRegSize48(IROp);
+  LOGMAN_THROW_A_FMT(CTX->HostFeatures.SupportsAtomics, "AtomicRelaxedAnd: Cannot be used without LSE support");
+
+  auto MemSrc = GetReg(Op->Addr);
+  auto Src = GetReg(Op->Value);
+
+  mvn(RegSize, TMP2, Src);
+  stclr(MemSize, TMP2, MemSrc);
+}
+
+DEF_OP(AtomicRelaxedOr) {
+  auto Op = IROp->C<IR::IROp_AtomicRelaxedOr>();
+  const auto MemSize = ConvertSubRegSize48(IROp);
+  LOGMAN_THROW_A_FMT(CTX->HostFeatures.SupportsAtomics, "AtomicRelaxedOr: Cannot be used without LSE support");
+
+  auto MemSrc = GetReg(Op->Addr);
+  auto Src = GetReg(Op->Value);
+
+  stset(MemSize, Src, MemSrc);
+}
+
+DEF_OP(AtomicRelaxedXor) {
+  auto Op = IROp->C<IR::IROp_AtomicRelaxedXor>();
+  const auto MemSize = ConvertSubRegSize48(IROp);
+  LOGMAN_THROW_A_FMT(CTX->HostFeatures.SupportsAtomics, "AtomicRelaxedXor: Cannot be used without LSE support");
+
+  auto MemSrc = GetReg(Op->Addr);
+  auto Src = GetReg(Op->Value);
+
+  steor(MemSize, Src, MemSrc);
+}
+
 DEF_OP(AtomicFetchCmpCondAdd) {
   auto Op = IROp->C<IR::IROp_AtomicFetchCmpCondAdd>();
   const auto RegSize = ConvertSize48(IROp);

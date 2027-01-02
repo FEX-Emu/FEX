@@ -96,6 +96,11 @@ constexpr DispatchTableEntry OpDispatch_H0F38Table[] = {
 
   {OPD(PF_38_66, 0xF6), 1, &OpDispatchBuilder::ADXOp},
   {OPD(PF_38_F3, 0xF6), 1, &OpDispatchBuilder::ADXOp},
+
+  {OPD(PF_38_NONE, 0xFC), 1, &OpDispatchBuilder::Bind<&OpDispatchBuilder::RAOIntOp, IR::RAOIntOpKind::ADD>},
+  {OPD(PF_38_66, 0xFC), 1, &OpDispatchBuilder::Bind<&OpDispatchBuilder::RAOIntOp, IR::RAOIntOpKind::AND>},
+  {OPD(PF_38_F2, 0xFC), 1, &OpDispatchBuilder::Bind<&OpDispatchBuilder::RAOIntOp, IR::RAOIntOpKind::OR>},
+  {OPD(PF_38_F3, 0xFC), 1, &OpDispatchBuilder::Bind<&OpDispatchBuilder::RAOIntOp, IR::RAOIntOpKind::XOR>},
 };
 #undef OPD
 

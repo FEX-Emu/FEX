@@ -1,0 +1,93 @@
+{
+  "Features": {
+    "Bitness": 64,
+    "EnabledHostFeatures": [
+      "PROSPECTIVE"
+    ],
+    "DisabledHostFeatures": [
+      "SVE128",
+      "SVE256",
+      "AFP",
+      "FLAGM",
+      "FLAGM2",
+      "CRYPTO"
+    ],
+    "BinaryCacheVersion": 56
+  },
+  "Instructions": {
+    "aadd dword [rax], ecx": {
+      "ExpectedInstructionCount": 1,
+      "Comment": [
+        "NP 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "stadd w7, [x4]"
+      ]
+    },
+    "aadd qword [rax], rdx": {
+      "ExpectedInstructionCount": 1,
+      "Comment": [
+        "NP 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "stadd x5, [x4]"
+      ]
+    },
+    "aand dword [rax], ecx": {
+      "ExpectedInstructionCount": 2,
+      "Comment": [
+        "0x66 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "mvn w1, w7",
+        "stclr w1, [x4]"
+      ]
+    },
+    "aand qword [rax], rdx": {
+      "ExpectedInstructionCount": 2,
+      "Comment": [
+        "0x66 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "mvn x1, x5",
+        "stclr x1, [x4]"
+      ]
+    },
+    "aor dword [rax], ecx": {
+      "ExpectedInstructionCount": 1,
+      "Comment": [
+        "0xf2 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "stset w7, [x4]"
+      ]
+    },
+    "aor qword [rax], rdx": {
+      "ExpectedInstructionCount": 1,
+      "Comment": [
+        "0xf2 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "stset x5, [x4]"
+      ]
+    },
+    "axor dword [rax], ecx": {
+      "ExpectedInstructionCount": 1,
+      "Comment": [
+        "0xf3 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "steor w7, [x4]"
+      ]
+    },
+    "axor qword [rax], rdx": {
+      "ExpectedInstructionCount": 1,
+      "Comment": [
+        "0xf3 0x0f 0x38 0xfc"
+      ],
+      "ExpectedArm64ASM": [
+        "steor x5, [x4]"
+      ]
+    }
+  }
+}

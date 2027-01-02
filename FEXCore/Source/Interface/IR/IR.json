@@ -930,6 +930,50 @@
           "Size == FEXCore::IR::OpSize::i8Bit || Size == FEXCore::IR::OpSize::i16Bit || Size == FEXCore::IR::OpSize::i32Bit || Size == FEXCore::IR::OpSize::i64Bit"
         ]
       },
+      "AtomicRelaxedAdd OpSize:#Size, GPR:$Value, GPR:$Addr": {
+        "HasSideEffects": true,
+        "Desc": ["Atomic integer add with relaxed ordering",
+                 "Atomically adds %Value to the contents of the memory location %Addr",
+                 "This operation intentionally does not enforce TSO ordering"
+                ],
+        "DestSize": "Size",
+        "EmitValidation": [
+          "Size == FEXCore::IR::OpSize::i32Bit || Size == FEXCore::IR::OpSize::i64Bit"
+        ]
+      },
+      "AtomicRelaxedAnd OpSize:#Size, GPR:$Value, GPR:$Addr": {
+        "HasSideEffects": true,
+        "Desc": ["Atomic integer binary and with relaxed ordering",
+                 "Atomically binary ands %Value to the contents of the memory location %Addr",
+                 "This operation intentionally does not enforce TSO ordering"
+                ],
+        "DestSize": "Size",
+        "EmitValidation": [
+          "Size == FEXCore::IR::OpSize::i32Bit || Size == FEXCore::IR::OpSize::i64Bit"
+        ]
+      },
+      "AtomicRelaxedOr OpSize:#Size, GPR:$Value, GPR:$Addr": {
+        "HasSideEffects": true,
+        "Desc": ["Atomic integer binary or with relaxed ordering",
+                 "Atomically binary ors %Value to the contents of the memory location %Addr",
+                 "This operation intentionally does not enforce TSO ordering"
+                ],
+        "DestSize": "Size",
+        "EmitValidation": [
+          "Size == FEXCore::IR::OpSize::i32Bit || Size == FEXCore::IR::OpSize::i64Bit"
+        ]
+      },
+      "AtomicRelaxedXor OpSize:#Size, GPR:$Value, GPR:$Addr": {
+        "HasSideEffects": true,
+        "Desc": ["Atomic integer binary exclusive or with relaxed ordering",
+                 "Atomically binary exclusive ors %Value to the contents of the memory location %Addr",
+                 "This operation intentionally does not enforce TSO ordering"
+                ],
+        "DestSize": "Size",
+        "EmitValidation": [
+          "Size == FEXCore::IR::OpSize::i32Bit || Size == FEXCore::IR::OpSize::i64Bit"
+        ]
+      },
       "GPR = AtomicFetchCmpCondAdd OpSize:#Size, CondClass:$Cond, GPR:$Addr, GPR:$Threshold, GPR:$Addend": {
         "HasSideEffects": true,
         "ImplicitFlagClobber": true,
